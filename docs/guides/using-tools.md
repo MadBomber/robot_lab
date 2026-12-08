@@ -86,26 +86,24 @@ weather_tool = RobotLab::Tool.create(
 `RobotLab::AskUser` lets a robot ask the user a question via the terminal. The LLM decides when it needs human input and calls the tool with a question, optional choices, and an optional default.
 
 `AskUser` reads its IO from `robot.input` / `robot.output`, and it finds the
-robot through its own `robot` accessor — which is only populated when you attach
-an **instance constructed with `robot:`**. Build the robot first, then attach:
+robot through its own `robot` accessor. A robot binds itself as the owner of
+every `RobotLab::Tool` in its `local_tools` that has no owner yet, at the start
+of each run, so a bare class or an unbound instance both work:
 
 ```ruby
 robot = RobotLab.build(
   name: "onboarding",
-  system_prompt: "Walk the user through project setup. Ask questions to understand their needs."
+  system_prompt: "Walk the user through project setup. Ask questions to understand their needs.",
+  local_tools: [RobotLab::AskUser]
 )
-robot.local_tools << RobotLab::AskUser.new(robot: robot)
 
 robot.run("Help the user set up a new project", tools: :inherit)
 ```
 
 > [!WARNING]
-> Passing the bare class — `local_tools: [RobotLab::AskUser]` — leaves
-> `tool.robot` as `nil`. The tool then ignores `robot.input`/`robot.output`,
-> reads from the real `$stdin` (blocking your process, and hanging any test
-> suite), and labels its prompt `[Robot]` instead of the robot's name.
-> Note also the `tools: :inherit` above: a plain `run()` sends **zero** tools,
-> so the LLM would never see `AskUser` at all.
+> Note the `tools: :inherit` above: a plain `run()` sends **zero** tools, so
+> the LLM would never see `AskUser` at all. A tool instance constructed with
+> `robot:` keeps that robot; the automatic binding only fills an empty one.
 
 The tool displays the robot's name and question, then waits for input:
 
@@ -145,6 +143,67 @@ robot.output.string
 > [Runtime Tool Filtering](#runtime-tool-filtering).
 
 See the [AskUser API reference](../api/core/tool.md#built-in-askuser) for full details.
+
+### Delegate
+
+`RobotLab::Delegate` lets a lead robot's LLM hand a sub-task to one of a fixed
+set of worker robots and get the worker's reply back as the tool result.
+`Robot#delegate` is the code-driven form, where Ruby decides who does what;
+`Delegate` is the model-driven form, where the lead decides mid-run. The common
+use is sending routine inspection work to a smaller, cheaper model while the
+lead keeps the decisions.
+
+```ruby
+scout = RobotLab.build(
+  name: "scout",
+  description: "Reads files and reports what they contain. Cannot edit.",
+  model: "openai/gpt-oss-20b", provider: "lms",
+  system_prompt: "Report facts only. Never propose changes.",
+  local_tools: [ReadFile]               # read-only tools for a read-only helper
+)
+
+delegate = RobotLab::Delegate.new(workers: [scout], max_calls: 6)
+
+lead = RobotLab.build(
+  name: "lead",
+  model: "qwen/qwen3.8-27b", provider: "lms",
+  system_prompt: "Send file reading to the scout with the delegate tool; decide yourself.",
+  local_tools: [delegate]
+)
+
+result = lead.run("Why does the config loader ignore ENV?", tools: :inherit)
+
+result.input_tokens + result.output_tokens                 # the lead's bill
+delegate.worker_input_tokens + delegate.worker_output_tokens # the workers' bill
+delegate.records   # => [Delegate::Record(worker:, task:, reply:, input_tokens:, ...)]
+```
+
+The LLM sees one tool, `delegate(worker:, task:)`. Its description lists each
+worker with the worker robot's `description:`, and `worker` is constrained to
+the workers' names.
+
+| Option | Default | Effect |
+|---|---|---|
+| `workers:` | (required) | Array of robots (keyed by name) or a Hash of `name => robot` |
+| `max_calls:` | `nil` | Delegations allowed; after that the tool tells the lead to finish alone |
+| `forward_request:` | `true` | Append the lead's latest user request, verbatim, to every task |
+| `fresh:` | `false` | Clear a worker's conversation (keeping its system prompt) before each task |
+| `run_options:` | `{ tools: :inherit }` | Keyword arguments for each worker's `run` |
+
+**Forwarding the original request.** When a lead paraphrases a request for a
+worker, clues get lost: asked when a *novel* came out, a lead may send its
+worker looking for a *film* of the same title. With `forward_request: true`
+the worker always sees the request its task serves.
+
+**Failures don't abort the lead.** An unknown worker name, an exhausted
+`max_calls`, or a worker that raises all come back as text the lead can act
+on, and failed delegations are kept in `records` with `error` set.
+
+**Concurrency.** RubyLLM may run several tool calls from one turn at once.
+Calls to different workers run in parallel; calls to the same worker queue,
+because a robot's chat is not safe to share across threads.
+
+See `examples/36_robot_teams/` for Delegate in context (patterns 6, 10, 11).
 
 ## Attaching Tools to Robots
 

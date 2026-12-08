@@ -368,17 +368,17 @@ class AdjustTemperature < RobotLab::Tool
   end
 end
 
-# The robot must exist before the tool can reference it, so attach afterwards
-robot = RobotLab.build(name: "creative_bot", system_prompt: "You are creative.")
-robot.local_tools << AdjustTemperature.new(robot: robot)
+robot = RobotLab.build(name: "creative_bot", system_prompt: "You are creative.",
+                       local_tools: [AdjustTemperature])
 
 robot.run("Be more creative.", tools: :inherit)
 ```
 
-Passing the bare **class** (`local_tools: [AdjustTemperature]`) leaves
-`tool.robot` as `nil` — ruby_llm instantiates it with no arguments — and
-`robot.with_temperature` then raises `NoMethodError` on nil. Instantiate with
-`robot:` whenever the tool needs its owner.
+At the start of each run a robot binds itself as the owner of every tool in
+its `local_tools` whose `robot` is still `nil`, so a bare class and an unbound
+instance both reach their robot inside `execute`. An instance constructed with
+`robot:` keeps that robot. Outside a run (calling `tool.call` directly), an
+unbound tool's `robot` is `nil`.
 
 ## Parameter Types
 
@@ -449,11 +449,11 @@ The tool reads input and writes output using the owning robot's `input`/`output`
 
 The prompt label is `robot&.name || "Robot"`.
 
-!!! warning "Attach an instance, not the class"
-    `local_tools: [RobotLab::AskUser]` gives ruby_llm a bare class, which it
-    instantiates with no arguments — so `tool.robot` is `nil`, IO falls back to
-    `$stdin`/`$stdout`, and every prompt is labelled `[Robot]`. Pass
-    `RobotLab::AskUser.new(robot: robot)` to get the robot's own name and streams.
+!!! note "Owner binding"
+    A robot binds itself as the owner of an unbound `AskUser` at the start of
+    each run, so `local_tools: [RobotLab::AskUser]` gets the robot's name and
+    streams. Only a direct `tool.call` outside a run sees `tool.robot == nil`
+    and falls back to `$stdin`/`$stdout` with the label `[Robot]`.
 
 ### Terminal Output
 

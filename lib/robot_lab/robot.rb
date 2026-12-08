@@ -781,6 +781,7 @@ module RobotLab
       # This turn's MCP servers: registered (and connected) on demand, chosen
       # by the cascade and, with mcp_discovery, by relevance to the message.
       @run_mcp_servers = servers_for(resolved_mcp, message: message)
+      @local_tools.each { bind_tool_owner(it) }
       available        = @local_tools + collect_mcp_tools(@run_mcp_servers)
 
       # An EXPLICIT `:none` (or literal `[]`) means "send zero tools this turn" —
@@ -805,6 +806,19 @@ module RobotLab
       @chat.with_tools(nil)
       @chat.with_tools(*offered)               if offered.any?
       @chat.with_tools(*deferred, defer: true) if deferred.any?
+    end
+
+    # Give a robot-aware tool its owning robot when it has none yet, so tools
+    # passed as instances or classes in +local_tools:+ can reach the robot
+    # that runs them (AskUser's IO, Delegate's original request). A tool
+    # already bound to a robot keeps that binding.
+    #
+    # @return [void]
+    # :reek:FeatureEnvy -- setting the tool's owner is the whole job; self is the value bound.
+    def bind_tool_owner(tool)
+      return unless tool.respond_to?(:robot=) && tool.respond_to?(:robot)
+
+      tool.robot ||= self
     end
 
     # True when the runtime tools value explicitly requests zero tools — `:none`

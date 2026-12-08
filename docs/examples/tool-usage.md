@@ -414,10 +414,9 @@ puts "\nProject Plan:\n#{result.last_text_content}"
 > as **`robot_lab--ask_user`**, not `ask_user` — name it that way in your system
 > prompt.
 >
-> An instance created without `robot:` has `tool.robot == nil`, so it ignores
-> `robot.input` / `robot.output`, falls back to `$stdin` / `$stdout`, and labels
-> every prompt `[Robot]` instead of the robot's name. Always use
-> `RobotLab::AskUser.new(robot: robot)`.
+> An instance created without `robot:` is bound to the robot that runs it at
+> the start of each run, so it uses `robot.input` / `robot.output` and the
+> robot's name. Constructing it with `robot:` is still fine and keeps that robot.
 
 The robot will ask questions interactively:
 
