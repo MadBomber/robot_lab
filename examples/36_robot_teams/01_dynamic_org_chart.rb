@@ -93,7 +93,7 @@ ideas.first(MAX_ATTEMPTS).each_with_index do |idea, attempt|
   org_chart("judge", %w[judge])
   verdict_result = timed_run(judge, "Puzzle:\n#{PUZZLE}\n\nProposed solution:\n#{clean_reply(checked.reply)}",
                              tally: tally)
-  verdict = parse_json(verdict_result.reply, fallback: { "accept" => false, "reason" => "unparseable verdict" })
+  verdict = parse_json(verdict_result.reply, fallback: { "accept" => false, "reason" => "unparsable verdict" })
   say "Verdict", "accept=#{verdict['accept']} — #{verdict['reason']}"
 
   if verdict["accept"] == true

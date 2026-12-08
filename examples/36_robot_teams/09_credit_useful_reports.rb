@@ -61,7 +61,7 @@ answer  = verdict["answer"].to_s
 used    = Array(verdict["used"]).map(&:to_s)
 correct = answer.include?(KNOWN_ANSWER)
 
-say "Lead's answer", "#{answer.empty? ? '(unparseable)' : answer}  — #{correct ? 'correct' : "wrong (expected #{KNOWN_ANSWER})"}"
+say "Lead's answer", "#{answer.empty? ? '(unparsable)' : answer}  — #{correct ? 'correct' : "wrong (expected #{KNOWN_ANSWER})"}"
 
 section "Credit"
 puts "  worker           used?    shared credit  usefulness credit"
