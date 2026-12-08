@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-08
+
+Adds `RobotLab::Delegate` so a lead robot's LLM can hand sub-tasks to worker robots, and
+binds robot-aware tools to their owning robot automatically.
+
 ### Added
 
 - `RobotLab::Delegate`, a built-in tool that lets a lead robot's LLM hand a sub-task to one
