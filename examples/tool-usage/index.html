@@ -3098,10 +3098,9 @@ Pass an <strong>instance</strong>, not the class. <code>RobotLab::Tool</code> de
 name from the full class name, so <code>RobotLab::AskUser</code> is presented to the model
 as <strong><code>robot_lab--ask_user</code></strong>, not <code>ask_user</code> — name it that way in your system
 prompt.</p>
-<p>An instance created without <code>robot:</code> has <code>tool.robot == nil</code>, so it ignores
-<code>robot.input</code> / <code>robot.output</code>, falls back to <code>$stdin</code> / <code>$stdout</code>, and labels
-every prompt <code>[Robot]</code> instead of the robot's name. Always use
-<code>RobotLab::AskUser.new(robot: robot)</code>.</p>
+<p>An instance created without <code>robot:</code> is bound to the robot that runs it at
+the start of each run, so it uses <code>robot.input</code> / <code>robot.output</code> and the
+robot's name. Constructing it with <code>robot:</code> is still fine and keeps that robot.</p>
 </blockquote>
 <p>The robot will ask questions interactively:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>[interviewer] What programming language would you like to use?

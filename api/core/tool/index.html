@@ -3885,16 +3885,16 @@ constructed with <code>retryable: true</code> — see <a href="../../errors/#ret
 </span><span id="__span-25-9"><a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a><span class="w">  </span><span class="k">end</span>
 </span><span id="__span-25-10"><a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a><span class="k">end</span>
 </span><span id="__span-25-11"><a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a>
-</span><span id="__span-25-12"><a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a><span class="c1"># The robot must exist before the tool can reference it, so attach afterwards</span>
-</span><span id="__span-25-13"><a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a><span class="n">robot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"creative_bot"</span><span class="p">,</span><span class="w"> </span><span class="ss">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="s2">"You are creative."</span><span class="p">)</span>
-</span><span id="__span-25-14"><a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a><span class="n">robot</span><span class="o">.</span><span class="n">local_tools</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="no">AdjustTemperature</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot</span><span class="p">:</span><span class="w"> </span><span class="n">robot</span><span class="p">)</span>
-</span><span id="__span-25-15"><a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a>
-</span><span id="__span-25-16"><a id="__codelineno-25-16" name="__codelineno-25-16" href="#__codelineno-25-16"></a><span class="n">robot</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Be more creative."</span><span class="p">,</span><span class="w"> </span><span class="ss">tools</span><span class="p">:</span><span class="w"> </span><span class="ss">:inherit</span><span class="p">)</span>
+</span><span id="__span-25-12"><a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a><span class="n">robot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"creative_bot"</span><span class="p">,</span><span class="w"> </span><span class="ss">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="s2">"You are creative."</span><span class="p">,</span>
+</span><span id="__span-25-13"><a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a><span class="w">                       </span><span class="ss">local_tools</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="no">AdjustTemperature</span><span class="o">]</span><span class="p">)</span>
+</span><span id="__span-25-14"><a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a>
+</span><span id="__span-25-15"><a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a><span class="n">robot</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Be more creative."</span><span class="p">,</span><span class="w"> </span><span class="ss">tools</span><span class="p">:</span><span class="w"> </span><span class="ss">:inherit</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Passing the bare <strong>class</strong> (<code>local_tools: [AdjustTemperature]</code>) leaves
-<code>tool.robot</code> as <code>nil</code> — ruby_llm instantiates it with no arguments — and
-<code>robot.with_temperature</code> then raises <code>NoMethodError</code> on nil. Instantiate with
-<code>robot:</code> whenever the tool needs its owner.</p>
+<p>At the start of each run a robot binds itself as the owner of every tool in
+its <code>local_tools</code> whose <code>robot</code> is still <code>nil</code>, so a bare class and an unbound
+instance both reach their robot inside <code>execute</code>. An instance constructed with
+<code>robot:</code> keeps that robot. Outside a run (calling <code>tool.call</code> directly), an
+unbound tool's <code>robot</code> is <code>nil</code>.</p>
 <h2 id="parameter-types">Parameter Types<a class="headerlink" href="#parameter-types" title="Permanent link">&para;</a></h2>
 <h3 id="string">String<a class="headerlink" href="#string" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="n">parameter</span><span class="w"> </span><span class="ss">:name</span><span class="p">,</span><span class="w"> </span><span class="ss">type</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="p">,</span><span class="w"> </span><span class="ss">description</span><span class="p">:</span><span class="w"> </span><span class="s2">"User's full name"</span>
@@ -3962,12 +3962,12 @@ constructed with <code>retryable: true</code> — see <a href="../../errors/#ret
 <li>Falls back to <code>$stdin</code> / <code>$stdout</code></li>
 </ol>
 <p>The prompt label is <code>robot&amp;.name || "Robot"</code>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Attach an instance, not the class</p>
-<p><code>local_tools: [RobotLab::AskUser]</code> gives ruby_llm a bare class, which it
-instantiates with no arguments — so <code>tool.robot</code> is <code>nil</code>, IO falls back to
-<code>$stdin</code>/<code>$stdout</code>, and every prompt is labelled <code>[Robot]</code>. Pass
-<code>RobotLab::AskUser.new(robot: robot)</code> to get the robot's own name and streams.</p>
+<div class="admonition note">
+<p class="admonition-title">Owner binding</p>
+<p>A robot binds itself as the owner of an unbound <code>AskUser</code> at the start of
+each run, so <code>local_tools: [RobotLab::AskUser]</code> gets the robot's name and
+streams. Only a direct <code>tool.call</code> outside a run sees <code>tool.robot == nil</code>
+and falls back to <code>$stdin</code>/<code>$stdout</code> with the label <code>[Robot]</code>.</p>
 </div>
 <h3 id="terminal-output">Terminal Output<a class="headerlink" href="#terminal-output" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>[interviewer] What programming language do you want to learn?
