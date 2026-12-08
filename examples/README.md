@@ -180,6 +180,7 @@ examples/
   33_stock_predictor.rb       # Durable cross-session learning via robot_lab-durable
   34_agentskills.rb           # AgentSkills.io folder-format skills, matched per run
   35_hooks.rb                 # Hook architecture demo using xyzzy.rb
+  36_robot_teams/             # 18 ways to organize a robot team; Delegate tool
   prompts/                    # Prompt templates (.md with YAML front matter)
 ```
 
@@ -466,6 +467,17 @@ Loads `xyzzy.rb`, a single-file `RobotLab::Hook` subclass that registers for eve
 `RobotLab::Hook` has no logger accessor — handlers own their output. `xyzzy.rb` freezes its log destination from `XYZZY_LOG_PATH` at load time, so the env var must be set before the `require`.
 
 **Requires:** Ollama (four calls in the LLM-loop section)
+
+### 36 — Robot Teams: 18 Organizing Patterns
+
+Eighteen small scripts, one per pattern for organizing a team of robots: when to change the org chart mid-task, how to build a hierarchy around dependencies, how much autonomy to give workers, when to hand routine work to a cheaper model, who should talk to whom, and who checks the finished result. Each script names the research it comes from and prints what each robot did and what it cost. Several use `RobotLab::Delegate`, the tool that lets a lead robot's LLM decide when to hand work to a worker. See `36_robot_teams/README.md` for the full list.
+
+```bash
+bundle exec ruby examples/36_robot_teams/06_small_model_routine.rb
+bundle exec ruby examples/36_robot_teams/run_all.rb      # all eighteen
+```
+
+**Requires:** LM Studio
 
 ### 18 — Rails Integration Demo
 

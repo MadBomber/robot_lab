@@ -71,6 +71,9 @@ The MCP client is ruby_llm 2.1's `RubyLLM::MCP` (stdio and Streamable HTTP only;
 ### Built-in Tools
 
 - **`AskUser`** (`lib/robot_lab/ask_user.rb`): Tool that lets a robot ask the user a question via the terminal. Supports open-ended text, multiple choice, and default values. IO sourced from `robot.input`/`robot.output` (defaults to `$stdin`/`$stdout`)
+- **`Delegate`** (`lib/robot_lab/delegate.rb`): Tool that lets a lead robot's LLM hand a sub-task to one of a fixed set of worker robots (`delegate(worker:, task:)`). Forwards the lead's original request verbatim (`forward_request:`), caps calls (`max_calls:`), runs workers with `tools: :inherit`, and records each delegation (`records`, `worker_input_tokens`/`worker_output_tokens`). Same-worker calls are serialized; different workers run concurrently
+
+A robot binds itself as `tool.robot` for any unbound `RobotLab::Tool` in its `local_tools` at the start of each run (`Robot#bind_tool_owner`)
 
 ### Adapters
 

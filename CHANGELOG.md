@@ -8,6 +8,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-08
+
+Adds `RobotLab::Delegate` so a lead robot's LLM can hand sub-tasks to worker robots, and
+binds robot-aware tools to their owning robot automatically.
+
+### Added
+
+- `RobotLab::Delegate`, a built-in tool that lets a lead robot's LLM hand a sub-task to one
+  of a fixed set of worker robots and get the reply back. The model-driven counterpart of
+  `Robot#delegate`. Workers appear in the tool description with their `description:`, and
+  `worker` is constrained to their names. Options: `max_calls:`, `forward_request:` (append
+  the lead's original request verbatim, default on), `fresh:`, `run_options:` (default
+  `{ tools: :inherit }`). Each delegation is recorded (`records`, `worker_input_tokens`,
+  `worker_output_tokens`) so the workers' bill can be compared with the lead's.
+- `examples/36_robot_teams/`: eighteen small scripts, one per pattern for organizing a team
+  of robots (dynamic org charts, dependency hierarchies, task claiming, cheap-model
+  delegation, difficulty gating, integration checking, team reuse, and more).
+
+### Changed
+
+- A robot now binds itself as the owner (`tool.robot`) of every `RobotLab::Tool` in its
+  `local_tools` that has no owner yet, at the start of each run. Tools attached as a bare
+  class (`local_tools: [RobotLab::AskUser]`) or as an unbound instance can reach their
+  robot inside `execute`; previously `tool.robot` stayed `nil` unless the instance was
+  constructed with `robot:`. An explicit `robot:` binding is kept.
+
+## [0.6.2] - 2026-11-20
+
 ### Changed
 
 - **ruby_llm 2.2.0 or newer is required** (`ruby_llm ">= 2.2.0", "< 3"`). ruby_llm 2.2

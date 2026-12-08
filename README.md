@@ -1,5 +1,8 @@
 # RobotLab
 
+> [!TIP]
+> **v0.6.3** adds `RobotLab::Delegate`, a built-in tool that lets a lead robot's LLM hand sub-tasks to a fixed set of worker robots and track their token cost. It also adds 18 runnable robot-team pattern examples in [`examples/36_robot_teams/`](examples/36_robot_teams/README.md).
+
 > [!NOTE]
 > See the [CHANGELOG](CHANGELOG.md) for the latest changes.  The [examples directory has a good cross section of demo apps](examples/README.md) that show-off the various capabilities of the RobotLab library.
 
