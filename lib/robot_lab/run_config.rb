@@ -43,8 +43,8 @@ module RobotLab
 
     # Infrastructure fields
     INFRA_FIELDS = %i[bus enable_cache max_tool_rounds token_budget cost_budget ractor_pool_size
-                      max_concurrent_robots doom_loop_threshold auto_compact compact_threshold max_tools
-                      tool_approval].freeze
+                      max_concurrent_robots doom_loop_threshold auto_compact compact_threshold compact_at_messages
+                      compact_at_tokens compact_strategy compact_options max_tools tool_approval].freeze
 
     # All recognized fields
     FIELDS = (LLM_FIELDS + TOOL_FIELDS + CALLBACK_FIELDS + INFRA_FIELDS).freeze
@@ -90,10 +90,13 @@ module RobotLab
     end
 
     # Returns a JSON-safe hash (skips Procs, IO, and other non-serializable values).
+    # Callable values inside compact_options (a summarizer) are left out too.
     #
     # @return [Hash]
     def to_json_hash
-      @fields.except(*NON_SERIALIZABLE_FIELDS)
+      hash    = @fields.except(*NON_SERIALIZABLE_FIELDS, :compact_options)
+      options = serializable_compact_options
+      options.empty? ? hash : hash.merge(compact_options: options)
     end
 
     # Merges another RunConfig (or Hash) on top of this one.
@@ -148,17 +151,11 @@ module RobotLab
     #
     # @param metadata [Object] a PM::Metadata object (responds to field names)
     # @return [RunConfig]
-    # :reek:TooManyStatements -- linear duck-typed extraction of LLM then tool fields from front matter.
     def self.from_front_matter(metadata)
       fields = {}
 
-      LLM_FIELDS.each do |key|
-        value = metadata.respond_to?(key) ? metadata.send(key) : nil
-        fields[key] = value if value
-      end
-
-      # Extract tool-related fields
-      %i[mcp tools].each do |key|
+      # LLM, tool-related and auto-compaction fields
+      (LLM_FIELDS + TOOL_FIELDS + CompactionPlan::FIELDS).each do |key|
         value = metadata.respond_to?(key) ? metadata.send(key) : nil
         fields[key] = value if value
       end
@@ -191,6 +188,11 @@ module RobotLab
 
     private
 
+    # compact_options without its callable values (a summarizer cannot be serialized).
+    def serializable_compact_options
+      (@fields[:compact_options] || {}).reject { |_key, value| value.respond_to?(:call) }
+    end
+
     # Apply the model field, threading provider/assume_model_exists through
     # only when a provider was actually given -- preserves the original
     # single-arg call (and thus compatibility with any chat-like object
@@ -221,6 +223,7 @@ module RobotLab
     end
 
     # Validates and stores a field value. Nil removes the key.
+    # Auto-compaction fields are coerced and checked by CompactionPlan.normalize.
     def set(field, value)
       field = field.to_sym
       raise ArgumentError, "Unknown RunConfig field: #{field}" unless FIELDS.include?(field)
@@ -228,7 +231,7 @@ module RobotLab
       if value.nil?
         @fields.delete(field)
       else
-        @fields[field] = value
+        @fields[field] = CompactionPlan.normalize(field, value)
       end
     end
   end

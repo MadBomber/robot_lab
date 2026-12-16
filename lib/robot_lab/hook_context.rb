@@ -155,16 +155,26 @@ module RobotLab
     end
   end
 
+  # Context for the :compaction hook family.
+  #
+  # +trigger+ says why compaction fired: :messages, :tokens,
+  # :context_window, or :custom for an auto_compact Proc. +strategy+ is the
+  # strategy that runs: :compress, :truncate, :summarize, or :custom. Core
+  # updates it when the strategy that ran differs from the configured one
+  # (:summarize without a summarizer runs :truncate), so after_compaction
+  # sees the strategy actually used.
   class CompactionHookContext < HookContext
-    attr_reader :robot, :messages_before, :config, :strategy
-    attr_accessor :compacted_messages, :error
+    attr_reader :robot, :messages_before, :config, :trigger
+    attr_accessor :compacted_messages, :strategy, :error
 
-    def initialize(robot:, messages_before:, config:, strategy:, **)
+    # :reek:LongParameterList -- one keyword per compaction-context field; hooks read them all.
+    def initialize(robot:, messages_before:, config:, strategy:, trigger: nil, **)
       super(event: :compaction, **)
       @robot            = robot
       @messages_before  = messages_before.freeze
       @config           = config
       @strategy         = strategy
+      @trigger          = trigger
       @compacted_messages = nil
     end
 
