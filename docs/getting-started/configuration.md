@@ -492,7 +492,8 @@ end
 > [!WARNING]
 > **A network-level `config:` propagates only `mcp` and `tools`** — and only when
 > the member robot opts in by passing `mcp: :inherit` / `tools: :inherit` on its
-> `run`. LLM fields (`model`, `temperature`, `max_tokens`, …) and callbacks
+> `run` — **plus the auto-compaction fields** (`auto_compact`, `compact_*`), which
+> every member robot reads as run-time defaults beneath its own config. LLM fields (`model`, `temperature`, `max_tokens`, …) and callbacks
 > (`on_content`, `on_tool_call`, `on_tool_result`) are read from each robot's
 > **own** config at construction time and are never inherited from the network.
 > The only field the network itself consumes is `max_concurrent_robots`.
@@ -527,7 +528,7 @@ effective.temperature  #=> 0.9 (overridden)
 | **LLM** | `model`, `temperature`, `top_p`, `top_k`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `stop` |
 | **Tools** | `mcp`, `tools` |
 | **Callbacks** | `on_tool_call`, `on_tool_result`, `on_content`, `on_tool_approval`, `on_input_request` |
-| **Infrastructure** | `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `max_tools`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `tool_approval` |
+| **Infrastructure** | `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `max_tools`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`, `tool_approval` |
 
 `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `cost_budget` mirrors `token_budget` for cumulative dollar spend — see [Budgets](../guides/observability.md#budgets-token-cost). `max_tools` overrides the default 128-tool ceiling enforced on every turn before tools are handed to the provider — see [Tool Capping](../guides/using-tools.md#tool-capping-and-per-turn-filtering).
 

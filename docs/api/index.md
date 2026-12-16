@@ -48,6 +48,7 @@ confines them:
 
 Everything else with a public surface — `Task`, `Runnable`, `ToolConfig`,
 `ToolManifest`, `Budget::Ledger`, `DoomLoopDetector`, `HistoryCompressor`,
+`HistoryShrinker`, `Truncator`, `HistorySummarizer`, `HistoryMessages`, `CompactionPlan`,
 `Convergence`, `TextAnalysis`, `DelegationFuture`, `RobotMessage`, `BusPoller`,
 `Waiter`, `Narrator`, `Config`, `MCP::ServerDiscovery`, and
 `Streaming::SequenceCounter` — is documented on the
