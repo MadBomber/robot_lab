@@ -360,6 +360,19 @@ RobotLab::ScriptTool.format_result(output, status)  # => String
 | `nil` | `"Error (timed out):\n<output>"` |
 | success | `output` verbatim |
 | non-zero exit | `"Error (exit <N>):\n<output>"` |
+| killed by a signal | `"Error (killed by SIG<NAME>):\n<output>"`, e.g. `Error (killed by SIGKILL):` |
+| stopped by a signal | `"Error (stopped by SIG<NAME>):\n<output>"` |
+
+A script killed by a signal (an out-of-memory kill, a sandbox kill, `kill -9`) has no
+exit code, so the signal is named instead. A signal number the platform has no name for
+is reported as `signal <N>`. The reason text comes from two small helpers that can be
+called on their own:
+
+```ruby
+RobotLab::ScriptTool.failure_reason(status)  # => "exit 3" | "killed by SIGKILL" | "stopped by SIGSTOP"
+RobotLab::ScriptTool.signal_label(9)         # => "SIGKILL"
+RobotLab::ScriptTool.signal_label(200)       # => "signal 200"
+```
 
 Failures come back as **text for the LLM**, not exceptions — the model sees the
 error and can adapt.
