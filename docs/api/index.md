@@ -96,7 +96,8 @@ RobotLab.reload_config!              # => reload from all sources
 # Building
 RobotLab.build(name: "robot", template: nil, system_prompt: nil, context: {},
                enable_cache: true, bus: nil, skills: nil, config: nil, **options)
-RobotLab.create_network(name:, concurrency: :auto, config: nil) { ... }
+RobotLab.create_network(name:, concurrency: :auto, memory: nil, config: nil,
+                        parallel_mode: :async) { ... }
 RobotLab.create_memory(data: {}, enable_cache: true, **options)
 
 # Rendering a template to a String (not a robot) -- see Building Robots guide
