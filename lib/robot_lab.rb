@@ -251,6 +251,10 @@ module RobotLab
     #
     # @param name [String] the unique identifier for the network
     # @param concurrency [Symbol] concurrency model (:auto, :threads, :async)
+    # @param memory [Memory, nil] shared memory for the network; nil creates a fresh Memory
+    # @param config [RunConfig, nil] shared operational defaults; nil creates an empty RunConfig
+    # @param parallel_mode [Symbol] execution backend: :async (SimpleFlow pipeline, default) or
+    #   :ractor (requires the robot_lab-ractor gem at run time)
     # @yield Block for defining pipeline tasks (the DSL method is `task`)
     # @return [Network] a new Network instance
     #
@@ -274,8 +278,15 @@ module RobotLab
     #     task :entities, entity_bot, depends_on: [:fetch]
     #     task :merge, merger, depends_on: [:sentiment, :entities]
     #   end
-    def create_network(name:, concurrency: :auto, config: nil, &)
-      Network.new(name: name, concurrency: concurrency, config: config, &)
+    #
+    # @example Ractor scheduling (requires the robot_lab-ractor gem)
+    #   network = RobotLab.create_network(name: "analysis", parallel_mode: :ractor) do
+    #     task :fetch, fetcher, depends_on: :none
+    #   end
+    #
+    # :reek:LongParameterList -- documented factory API mirroring Network#initialize keyword for keyword.
+    def create_network(name:, concurrency: :auto, memory: nil, config: nil, parallel_mode: :async, &)
+      Network.new(name:, concurrency:, memory:, config:, parallel_mode:, &)
     end
 
     # Factory method to create a new Memory object.
