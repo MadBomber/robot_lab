@@ -8,6 +8,13 @@ module RobotLab
       '../fixtures/skills/scripted_skill/scripts/hello.sh', __dir__
     )
 
+    # Stand-in for Process::Status, which cannot be built by hand.
+    StubStatus = Struct.new(:exitstatus, :termsig, :stopsig) do
+      def success?  = exitstatus&.zero?
+      def signaled? = !termsig.nil?
+      def stopped?  = !stopsig.nil?
+    end
+
     def teardown
       ScriptTool.executor = nil
     end
@@ -60,6 +67,40 @@ module RobotLab
       assert_equal 'hi', ScriptTool.format_result('hi', ok)
       assert_includes ScriptTool.format_result('boom', fail), 'exit 3'
       assert_includes ScriptTool.format_result('partial', nil), 'timed out'
+    end
+
+    def test_format_result_names_the_signal_that_killed_the_script
+      killed = StubStatus.new(nil, Signal.list['KILL'], nil)
+
+      assert_equal "Error (killed by SIGKILL):\npartial", ScriptTool.format_result('partial', killed)
+    end
+
+    def test_format_result_for_a_script_really_killed_by_a_signal
+      output, status = Open3.capture2e('bash', '-c', 'echo before; kill -TERM $$')
+
+      assert_predicate status, :signaled?
+      assert_equal "Error (killed by SIGTERM):\nbefore\n", ScriptTool.format_result(output, status)
+    end
+
+    def test_format_result_keeps_the_exit_code_for_a_plain_failure
+      assert_equal "Error (exit 3):\nboom", ScriptTool.format_result('boom', StubStatus.new(3, nil, nil))
+    end
+
+    def test_failure_reason_reports_exit_signal_stop_and_unknown
+      assert_equal 'exit 2',             ScriptTool.failure_reason(StubStatus.new(2, nil, nil))
+      assert_equal 'killed by SIGSEGV',  ScriptTool.failure_reason(StubStatus.new(nil, Signal.list['SEGV'], nil))
+      assert_equal 'stopped by SIGSTOP', ScriptTool.failure_reason(StubStatus.new(nil, nil, Signal.list['STOP']))
+      assert_equal 'no exit status',     ScriptTool.failure_reason(StubStatus.new(nil, nil, nil))
+    end
+
+    def test_signal_label_adds_the_sig_prefix
+      assert_equal 'SIGKILL', ScriptTool.signal_label(Signal.list['KILL'])
+      assert_equal 'SIGXCPU', ScriptTool.signal_label(Signal.list['XCPU'])
+    end
+
+    def test_signal_label_falls_back_to_the_number_for_an_unknown_signal
+      assert_nil Signal.signame(200)
+      assert_equal 'signal 200', ScriptTool.signal_label(200)
     end
 
     def test_execute_runs_unconfined_when_no_executor_installed
