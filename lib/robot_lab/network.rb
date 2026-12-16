@@ -130,7 +130,8 @@ module RobotLab
     # :reek:LongParameterList -- one keyword per documented per-task option.
     def task(name, robot, context: {}, mcp: :none, tools: :none, memory: nil, config: nil, depends_on: :none,
              poller_group: :default)
-      raise ArgumentError, "Task '#{name}' already exists in network '#{@name}'" if @tasks.key?(name.to_s)
+      task_key = name.to_s
+      raise ArgumentError, "Task '#{name}' already exists in network '#{@name}'" if @tasks.key?(task_key)
 
       task_wrapper = Task.new(
         name: name,
@@ -143,12 +144,10 @@ module RobotLab
         network: self
       )
 
-      # Register the group and assign the shared poller to the robot
-      @bus_poller.add_group(poller_group)
-      robot.assign_bus_poller(@bus_poller, group: poller_group) if robot.respond_to?(:assign_bus_poller, true)
+      attach_bus_poller(robot, poller_group)
 
-      @robots[name.to_s] = robot
-      @tasks[name.to_s] = task_wrapper
+      @robots[task_key] = robot
+      @tasks[task_key] = task_wrapper
       @pipeline.step(name, task_wrapper, depends_on: depends_on)
       self
     end
@@ -406,6 +405,16 @@ module RobotLab
     end
 
     private
+
+    # Register a poller group and hand the network's shared poller to a robot.
+    #
+    # @param robot [Robot] the robot joining the network
+    # @param poller_group [Symbol] the poller group the robot belongs to
+    # @return [void]
+    def attach_bus_poller(robot, poller_group)
+      @bus_poller.add_group(poller_group)
+      robot.assign_bus_poller(@bus_poller, group: poller_group) if robot.respond_to?(:assign_bus_poller, true)
+    end
 
     # :reek:TooManyStatements -- linear build-specs/run/shutdown sequence for the ractor scheduler.
     def run_with_ractor_scheduler(run_context)
