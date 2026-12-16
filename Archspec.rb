@@ -1,6 +1,6 @@
 component :robot,         in: "lib/robot_lab/robot.rb"
 component :robot_support, in: "lib/robot_lab/robot/**/*.rb"
-component :network,       in: ["lib/robot_lab/network.rb", "lib/robot_lab/bus_poller.rb"]
+component :network,       in: ["lib/robot_lab/network.rb", "lib/robot_lab/network/**/*.rb", "lib/robot_lab/bus_poller.rb"]
 component :memory,        in: ["lib/robot_lab/memory.rb", "lib/robot_lab/memory_change.rb"]
 component :mcp,           in: "lib/robot_lab/mcp/**/*.rb"
 component :sandbox,       in: ["lib/robot_lab/sandbox.rb", "lib/robot_lab/sandbox/**/*.rb"]
