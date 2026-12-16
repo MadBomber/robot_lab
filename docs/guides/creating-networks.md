@@ -584,7 +584,8 @@ Networks accept a `config:` parameter, but its reach is much narrower than a gen
 
 > [!WARNING]
 > A network-level (or per-task) `RunConfig` propagates **only `mcp` and `tools`**
-> to member robots, and only for robots that opt in with `:inherit`. LLM fields
+> to member robots, and only for robots that opt in with `:inherit` — plus the
+> auto-compaction fields described below. LLM fields
 > (`model`, `temperature`, `top_p`, `max_tokens`, …) and callbacks (`on_content`,
 > `on_tool_call`, `on_tool_result`) are **never** inherited from a network —
 > each robot reads those from its own config at construction time. Setting
@@ -595,6 +596,22 @@ Networks accept a `config:` parameter, but its reach is much narrower than a gen
 > with the global default model and a `nil` temperature.
 
 The one field the network consumes for itself is `max_concurrent_robots` (see [Concurrency Cap](#concurrency-cap)).
+
+### Network-Wide Auto-Compaction
+
+The auto-compaction fields (`auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`) are the exception to the rule above. Each member robot reads them from the network (and task) config before every LLM call, with no opt-in, and its own config wins field by field:
+
+```ruby
+network = RobotLab.create_network(
+  name:   "pipeline",
+  config: RobotLab::RunConfig.new(compact_at_messages: 40, compact_strategy: :truncate)
+) do
+  task :analyst, analyst, depends_on: :none          # truncates past 40 messages
+  task :archivist, archivist, depends_on: [:analyst] # built with auto_compact: :none, never compacts
+end
+```
+
+See [Automatic Context Compaction](observability.md#automatic-context-compaction) for the fields.
 
 ### Network-Wide Tool and MCP Defaults
 
@@ -704,7 +721,7 @@ template front matter          (lowest — the starting point)
     -> constructor kwargs      (highest — always wins)
 ```
 
-Constructor kwargs always win. Network and task `config:` sit *outside* this chain and contribute only `mcp`/`tools`, and only where a robot or task asks for `:inherit`.
+Constructor kwargs always win. Network and task `config:` sit *outside* this chain and contribute only `mcp`/`tools`, and only where a robot or task asks for `:inherit` — and the auto-compaction fields, which need no opt-in.
 
 Two further front-matter caveats: only `model` and `temperature` are actually applied from front matter — `top_p`, `top_k`, `max_tokens`, `presence_penalty`, `frequency_penalty`, and `stop` are parsed and silently dropped. The same six *do* work as constructor kwargs.
 

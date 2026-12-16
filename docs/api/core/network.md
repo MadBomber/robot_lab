@@ -196,7 +196,7 @@ Add a task to the pipeline with optional per-task configuration.
 | `mcp` | `Symbol`, `Array` | `:none` | MCP server config for this task |
 | `tools` | `Symbol`, `Array` | `:none` | Tools config for this task — tool **names**, not instances |
 | `memory` | `Memory`, `Hash`, `nil` | `nil` | Task-specific memory, overriding the network's shared memory |
-| `config` | `RunConfig`, `nil` | `nil` | Per-task config, merged on top of the network's RunConfig. Like the network config, only `mcp`/`tools` reach the robot |
+| `config` | `RunConfig`, `nil` | `nil` | Per-task config, merged on top of the network's RunConfig. Like the network config, only `mcp`/`tools` and the auto-compaction fields reach the robot |
 | `depends_on` | `:none`, `Array<Symbol>`, `:optional` | `:none` | Task dependencies |
 | `poller_group` | `Symbol` | `:default` | Bus-poller group for this robot; the network registers the group on its shared `BusPoller` and assigns it to the robot |
 

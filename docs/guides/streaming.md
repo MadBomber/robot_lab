@@ -86,8 +86,8 @@ robot.run("Who designed the Ruby programming language?")
 
 > [!WARNING]
 > `on_content` is read from the **robot's own** config when the robot is
-> constructed. A network-level `config:` propagates only `mcp` and `tools` to
-> member robots — it will **not** supply `on_content` to them. Put the callback
+> constructed. A network-level `config:` propagates only `mcp`, `tools` and the
+> auto-compaction fields to member robots — it will **not** supply `on_content` to them. Put the callback
 > on each robot (or on the `config:` you pass to that robot).
 
 ## Web Integration

@@ -9,6 +9,7 @@ require_relative 'robot/agent_skill_matching'
 require_relative 'robot/budget'
 require_relative 'robot/hooking'
 require_relative 'robot/result_building'
+require_relative 'robot/compaction'
 
 module RobotLab
   # LLM-powered robot built on RubyLLM::Agent
@@ -58,6 +59,7 @@ module RobotLab
     include Robot::Budget
     include Robot::Hooking
     include Robot::ResultBuilding
+    include Robot::Compaction
     include Runnable
     prepend Robot::AgentSkillMatching
 
@@ -130,6 +132,10 @@ module RobotLab
         doom_loop_threshold: @config.doom_loop_threshold,
         auto_compact:        @config.auto_compact,
         compact_threshold:   @config.compact_threshold,
+        compact_at_messages: @config.compact_at_messages,
+        compact_at_tokens:   @config.compact_at_tokens,
+        compact_strategy:    @config.compact_strategy,
+        compact_options:     @config.compact_options,
         token_budget:        @config.token_budget,
         cost_budget:         @config.cost_budget,
         tool_approval:       @config.tool_approval
@@ -377,36 +383,6 @@ module RobotLab
       self
     end
 
-    # Compress conversation history using term-frequency cosine similarity.
-    #
-    # Old turns are tiered against the most recent context:
-    # - High relevance (score >= keep_threshold)          → kept verbatim
-    # - Medium relevance (drop_threshold..keep_threshold) → summarized or dropped
-    # - Low relevance (score < drop_threshold)            → dropped
-    #
-    # System messages and tool call/result messages are always preserved.
-    # The most recent +recent_turns+ pairs are also always kept verbatim.
-    #
-    # Requires the optional 'classifier' gem (~> 2.3).
-    # Raises +DependencyError+ if not installed.
-    #
-    # @param recent_turns [Integer] turn pairs to protect at the end (default 3)
-    # @param keep_threshold [Float] cosine score >= this → keep verbatim (default 0.6)
-    # @param drop_threshold [Float] cosine score < this → drop (default 0.2)
-    # @param summarizer [#call, nil] callable(text) -> String for medium-tier;
-    #                                nil drops medium-tier instead of summarizing
-    # @return [self]
-    def compress_history(recent_turns: 3, keep_threshold: 0.6, drop_threshold: 0.2, summarizer: nil)
-      compressed = HistoryCompressor.new(
-        messages:       @chat.messages,
-        recent_turns:   recent_turns,
-        keep_threshold: keep_threshold,
-        drop_threshold: drop_threshold,
-        summarizer:     summarizer
-      ).call
-      replace_messages(compressed)
-    end
-
     # Delegate a task to another robot, synchronously or asynchronously.
     #
     # **Synchronous** (default, +async: false+): blocks until the delegatee
@@ -649,6 +625,7 @@ module RobotLab
       @run_mcp_servers     = []
       @bus                 = @config.bus
       @message_counter     = 0
+      @compacting          = false
       @outbox              = {}
       @bus_mutex           = Mutex.new
       @message_handler     = ->(_msg) {}
@@ -866,7 +843,7 @@ module RobotLab
     end
 
     # :reek:TooManyStatements -- builds the generation hook context then runs the pre-ask setup chain in order.
-    def invoke_ask(context:, kwargs:, hooks:, block:)
+    def invoke_ask(context:, kwargs:, hooks:, block:, network_config: nil)
       network = context.network
       generation_context = LlmGenerationHookContext.new(
         robot: self,
@@ -881,7 +858,7 @@ module RobotLab
       RobotLab::Hooks.run(:llm_generation, generation_context,
                           registries: hook_registries(network), per_run_hooks: hooks) do
         effective_message = inject_learnings(generation_context.request)
-        maybe_compact(network: network)
+        maybe_compact(network: network, network_config: network_config)
         install_circuit_breaker if @config.max_tool_rounds
         install_doom_loop_detection
         ask_kwargs = kwargs.slice(:with)
@@ -1005,70 +982,6 @@ module RobotLab
     def remove_doom_loop_detection
       sc = @chat.singleton_class
       sc.remove_method(:execute_tool) if sc.method_defined?(:execute_tool, false)
-    end
-
-    # Compact conversation history before an ask() call if auto_compact is set.
-    #
-    # :none (default) — no-op
-    # :context_window — compress when estimated tokens exceed compact_threshold
-    #                   fraction of the model's context window (default 80%)
-    # Proc            — called with self; application owns the decision and strategy
-    #
-    # Fires the :compaction hook family (before/around/after_compaction).
-    # An on_compaction handler can replace the default strategy entirely by
-    # setting ctx.compacted_messages; the core algorithm is skipped when handled.
-    # :reek:TooManyStatements -- guard chain plus hook-wrapped strategy dispatch; splitting would separate the hook from its guards.
-    # :reek:DuplicateMethodCall -- @chat.messages is read at different lifecycle points
-    #   (guard, before-snapshot, after-snapshot); it mutates in between.
-    def maybe_compact(network: nil)
-      return if @chat.messages.empty?
-
-      compact = @config.auto_compact
-      return if compact.nil? || compact == :none
-      return if compact == :context_window && !over_compact_threshold?
-
-      strategy = compact.is_a?(Proc) ? :custom : compact
-      ctx = CompactionHookContext.new(
-        robot:           self,
-        messages_before: @chat.messages.dup,
-        config:          @config,
-        strategy:        strategy
-      )
-
-      RobotLab::Hooks.run(:compaction, ctx, registries: hook_registries(network)) do
-        RobotLab::Hooks.call(:on_compaction, ctx, registries: hook_registries(network))
-
-        if ctx.handled?
-          replace_messages(ctx.compacted_messages)
-        else
-          case compact
-          when :context_window
-            compact_context_window
-          when Proc
-            compact.call(self)
-          end
-          ctx.compacted_messages = @chat.messages.dup
-        end
-      end
-    end
-
-    def over_compact_threshold?
-      threshold     = (@config.compact_threshold || 0.80).to_f
-      estimated_tok = @chat.messages.sum { |m| m.content.to_s.length } / 4
-
-      window = begin
-        RubyLLM.models.find(model)&.context_window || 200_000
-      rescue StandardError
-        200_000
-      end
-
-      estimated_tok >= window * threshold
-    end
-
-    def compact_context_window
-      compress_history
-    rescue DependencyError => e
-      RobotLab.config.logger.warn("[#{@name}] auto_compact: #{e.message}; skipping compaction")
     end
   end
 end

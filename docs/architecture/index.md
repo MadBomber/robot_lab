@@ -129,7 +129,7 @@ graph LR
     BM --> BP[BusPoller<br/>per-robot serialization]
     D --> BD[Budget::Ledger<br/>token_budget / cost_budget]
     D --> DL[DoomLoopDetector<br/>always installed per run]
-    D --> HC[HistoryCompressor<br/>compress_history / auto_compact]
+    D --> HC[HistoryShrinker<br/>shrink_history / auto_compact]
     D --> DF[DelegationFuture<br/>delegate async: true]
     D --> HS[HistorySearch<br/>search_history]
     D --> ASM[AgentSkillMatching<br/>prepended around run]

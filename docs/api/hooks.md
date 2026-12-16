@@ -395,7 +395,8 @@ name comes from the hook method names, not from `event`.
 | `robot` | | |
 | `messages_before` | | Frozen copy of `chat.messages` before compaction |
 | `config` | | The effective `RunConfig` |
-| `strategy` | | `:context_window`, or `:custom` when `auto_compact` is a `Proc` |
+| `trigger` | | Why it fired: `:messages`, `:tokens`, `:context_window`, or `:custom` when `auto_compact` is a `Proc` |
+| `strategy` | rw | `:compress`, `:truncate`, `:summarize`, or `:custom`. Core rewrites it with the strategy that actually ran (`:summarize` without a summarizer runs `:truncate`) |
 | `compacted_messages` | rw | Assign in `on_compaction` to **replace** the core algorithm |
 | `error` | rw | |
 | `handled?` | | `!compacted_messages.nil?` — core skips its own compaction when true |

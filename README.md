@@ -35,7 +35,7 @@
 - <strong>Tool Loop Circuit Breaker</strong> - <code>max_tool_rounds:</code> guards against runaway tool call loops<br>
 - <strong>Doom Loop Detection</strong> - always-on detection of repeated or cyclic tool call patterns, tunable via <code>doom_loop_threshold:</code><br>
 - <strong>Learning Accumulation</strong> - <code>robot.learn()</code> builds up cross-run observations with deduplication<br>
-- <strong>Context Window Compression</strong> - <code>robot.compress_history()</code> prunes irrelevant old turns via TF cosine scoring<br>
+- <strong>Context Window Compression</strong> - <code>robot.shrink_history()</code> compresses (TF cosine scoring), truncates or summarizes old turns; <code>auto_compact</code> / <code>compact_at_*</code> do it automatically<br>
 - <strong>Convergence Detection</strong> - <code>RobotLab::Convergence</code> detects when independent agents agree, enabling reconciler fast-path<br>
 - <strong>Structured Delegation</strong> - <code>robot.delegate(to:, task:)</code> sync or async inter-robot calls with duration and token metadata; async fan-out via <code>DelegationFuture</code>
 </td>
@@ -294,7 +294,7 @@ robot = RobotLab.build(
 ```
 
 > [!IMPORTANT]
-> A network-level `config:` propagates only `mcp` and `tools` down to its robots, and only when the robot opts in with `mcp: :inherit` / `tools: :inherit` — `:none` at any level resolves to an empty list. LLM fields (`model`, `temperature`, `max_tokens`, …) and callbacks (`on_content`) are read from each robot's own config at construction time, so they are **not** inherited from the network. To share LLM settings, pass the same `RunConfig` to each robot via `config:`.
+> A network-level `config:` propagates only `mcp` and `tools` down to its robots, and only when the robot opts in with `mcp: :inherit` / `tools: :inherit` — `:none` at any level resolves to an empty list. The one other exception is the auto-compaction fields (`auto_compact`, `compact_*`), which a network config supplies as run-time defaults to every member robot. LLM fields (`model`, `temperature`, `max_tokens`, …) and callbacks (`on_content`) are read from each robot's own config at construction time, so they are **not** inherited from the network. To share LLM settings, pass the same `RunConfig` to each robot via `config:`.
 >
 > `max_concurrent_robots` is the one field the network itself consumes.
 
@@ -766,9 +766,9 @@ robot  = RobotLab.build(name: "runner", system_prompt: "...", config: config)
 
 ## Automatic Context Compaction
 
-`auto_compact` triggers context window compression automatically before each `run()`, preventing context overflow without manual intervention.
+Auto-compaction shrinks the conversation history automatically before each `run()`, preventing context overflow without manual intervention.
 
-`auto_compact` and `compact_threshold` are `RunConfig` fields, not constructor keywords — pass them via `config:`:
+`auto_compact` and the `compact_*` fields are `RunConfig` fields, not constructor keywords — pass them via `config:`:
 
 ```ruby
 # Built-in trigger: compact when estimated token usage exceeds 80% of context window
@@ -788,6 +788,17 @@ robot = RobotLab.build(
   )
 )
 
+# Message-count or token trigger with a chosen strategy (no auto_compact value needed)
+robot = RobotLab.build(
+  name: "analyst",
+  system_prompt: "You are a research analyst.",
+  config: RobotLab::RunConfig.new(
+    compact_at_messages: 40,                    # or compact_at_tokens: 6_000
+    compact_strategy:    :truncate,             # :compress (default), :truncate, :summarize
+    compact_options:     { max_messages: 20 }   # options of that strategy
+  )
+)
+
 # Application-owned compaction: full control over when and how
 robot = RobotLab.build(
   name: "analyst",
@@ -800,11 +811,22 @@ robot = RobotLab.build(
 
 | Value | Behaviour |
 |-------|-----------|
-| `nil` / `:none` | No automatic compaction (default) |
-| `:context_window` | Compact when estimated token usage exceeds `compact_threshold` fraction of model's context window |
-| `Proc` | Called with the robot before each `run()`; application decides when and how to compact |
+| `nil` | No automatic compaction unless `compact_at_messages` / `compact_at_tokens` is set (default) |
+| `:none` | Never compact, even when a threshold is set (lets a robot opt out of a network default) |
+| `:context_window` | Compact when estimated token usage reaches `compact_threshold` fraction of model's context window |
+| `Proc` | Called with the robot before each `run()`; application decides when and how to compact (the `compact_*` fields are ignored) |
 
-`compact_threshold` defaults to `0.80` (80%). The built-in `:context_window` strategy uses the optional `classifier` gem; if it is missing, compaction is skipped with a logged warning rather than raising.
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `compact_threshold` | `0.80` | Context-window fraction for `:context_window` |
+| `compact_at_messages` | `nil` | Compact when the history holds more than this many messages |
+| `compact_at_tokens` | `nil` | Compact when estimated tokens (`characters / 4`) exceed this |
+| `compact_strategy` | `:compress` | `:compress`, `:truncate` or `:summarize` |
+| `compact_options` | `{}` | Options for the strategy; `:truncate` without a target shrinks to half the limit that fired |
+
+Setting a threshold is enough to enable auto-compaction. When several triggers are set, the first that fires (messages, then tokens, then context window) is reported and compaction runs once. The fields also work as a network-level `config:` default and in template front matter.
+
+The default `:compress` strategy uses the optional `classifier` gem; if it is missing, compaction is skipped with a logged warning rather than raising. `compact_strategy: :truncate` (and `:summarize`) need no optional gem. A built-in strategy that fails is always logged and skipped, never raised out of `run`. The `:compaction` hooks report the trigger, the strategy that ran, and the messages before and after — see the [hooks guide](docs/guides/hooks.md).
 
 ## Learning Accumulation
 
@@ -833,7 +855,27 @@ reviewer.learn("new fact")  # deduplicates before storing
 
 ## Context Window Compression
 
-`robot.compress_history` prunes old conversation turns using term-frequency cosine similarity, keeping only turns that are relevant to the most recent context. System messages and tool call/result pairs are always preserved.
+`robot.shrink_history(strategy:)` reduces a robot's conversation history on demand. Three strategies are built in; all of them keep system messages and tool call/result pairs in place:
+
+```ruby
+# Truncate: keep the newest messages, drop the rest. No optional gem.
+robot.shrink_history(strategy: :truncate, max_messages: 20)
+robot.shrink_history(strategy: :truncate, max_tokens: 8_000)   # estimated as characters / 4
+
+# Summarize: replace everything older than the last 5 turns with one summary message
+robot.shrink_history(
+  strategy:   :summarize,
+  keep_turns: 5,
+  summarizer: ->(text) { summarizer_bot.run("Summarize: #{text}").reply }
+)
+
+# Compress (the default strategy): relevance scoring, same as compress_history
+robot.shrink_history(recent_turns: 3)
+```
+
+Truncation keeps a window that starts on a user message, so no assistant reply is left without its question. `:summarize` without a `summarizer:` falls back to `:truncate` with a logged warning. See the [observability guide](docs/guides/observability.md#context-window-compression) for every rule.
+
+`robot.compress_history` is the `:compress` strategy: it prunes old conversation turns using term-frequency cosine similarity, keeping only turns that are relevant to the most recent context.
 
 Scoring uses raw term frequencies without IDF weighting — on a topic-focused conversation, IDF would suppress exactly the recurring terms that signal relevance.
 
@@ -855,7 +897,7 @@ robot.compress_history(
 )
 ```
 
-Requires the optional `classifier` gem (`~> 2.3`). Add it to your Gemfile:
+`compress_history` requires the optional `classifier` gem (`~> 2.3`); `:truncate` and `:summarize` do not. Add it to your Gemfile:
 
 ```ruby
 gem "classifier", "~> 2.3"

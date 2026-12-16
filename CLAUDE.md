@@ -52,7 +52,14 @@ bundle exec rake examples:run[1]
 
 ### RunConfig
 
-- **`RunConfig`** (`lib/robot_lab/run_config.rb`): Shared configuration object for LLM, tools, callbacks, and infrastructure settings. Flows through the hierarchy: `RobotLab.config -> Network -> Robot -> Template front matter -> Task -> Runtime`. Supports keyword construction, block DSL, merge semantics (more-specific wins), and `apply_to(chat)` for LLM field application. Both Robot and Network accept `config:` parameter. Infrastructure fields include: `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `tool_approval`. Callback fields: `on_tool_call`, `on_tool_result`, `on_content`, `on_tool_approval`, `on_input_request`.
+- **`RunConfig`** (`lib/robot_lab/run_config.rb`): Shared configuration object for LLM, tools, callbacks, and infrastructure settings. Flows through the hierarchy: `RobotLab.config -> Network -> Robot -> Template front matter -> Task -> Runtime`. Supports keyword construction, block DSL, merge semantics (more-specific wins), and `apply_to(chat)` for LLM field application. Both Robot and Network accept `config:` parameter. Infrastructure fields include: `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`, `tool_approval`. Callback fields: `on_tool_call`, `on_tool_result`, `on_content`, `on_tool_approval`, `on_input_request`.
+
+### History Shrinking and Auto-Compaction
+
+- **`Robot::Compaction`** (`lib/robot_lab/robot/compaction.rb`): `shrink_history(strategy: :compress | :truncate | :summarize, **opts)` (manual), `compress_history` (same as `:compress`), and the private `maybe_compact` that runs before each LLM call and fires the `:compaction` hooks. Keep logic out of `Robot`; this module only applies results to `@chat`
+- **`HistoryShrinker`** (`lib/robot_lab/history_shrinker.rb`): strategy dispatcher on a plain message array; returns `Result(messages, strategy)`. Strategies: `HistoryCompressor` (needs `classifier`), `Truncator`, `HistorySummarizer` (neither needs it)
+- **`HistoryMessages`** (`lib/robot_lab/history_messages.rb`): shared `pinned_message?`, `extract_text`, `estimate_tokens` (chars / 4). Pinned = system, tool results, assistant messages with tool calls or no text; no strategy may drop or move them
+- **`CompactionPlan`** (`lib/robot_lab/compaction_plan.rb`): pure trigger/strategy decision from a `RunConfig` (`auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`) and normalization of those fields. A threshold alone enables auto-compaction; `auto_compact: :none` disables it; a Proc owns everything. These fields are also read from the network/task config at run time and from template front matter
 
 ### Memory System
 
@@ -137,7 +144,7 @@ result = network.run(message: "Hello")
 
 Core: myway_config, zeitwerk, ruby_llm (>= 2.2.0, < 3 — its built-in `RubyLLM::MCP` is the MCP client), ruby_llm-providers-apfel, ruby_llm-providers-lms (local LM Studio provider used by the examples: qwen/qwen3.8-27b for complex work, openai/gpt-oss-20b for simple demos), prompt_manager, async, typed_bus, simple_flow, tsort, ractor_queue
 
-Optional: ruby_llm-semantic_cache (Memory#cache; no ruby_llm 2.0-compatible release yet — Memory runs with caching disabled when absent), classifier (compress_history)
+Optional: ruby_llm-semantic_cache (Memory#cache; no ruby_llm 2.0-compatible release yet — Memory runs with caching disabled when absent), classifier (compress_history / the `:compress` shrink strategy, search_history, Convergence; `:truncate` and `:summarize` do not need it)
 
 ### Templates
 
@@ -154,4 +161,4 @@ You are a helpful assistant for <%= company_name %>.
 Respond in a <%= tone %> manner.
 ```
 
-Front matter supports: `description`, `parameters` (null = required), LLM config keys (`model`, `temperature`, `top_p`, `top_k`, `max_tokens`, etc.), and robot extras (`robot_name`, `tools`, `mcp`). Constructor-provided values always override front matter.
+Front matter supports: `description`, `parameters` (null = required), LLM config keys (`model`, `temperature`, `top_p`, `top_k`, `max_tokens`, etc.), auto-compaction keys (`auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`), and robot extras (`robot_name`, `tools`, `mcp`). Constructor-provided values always override front matter.

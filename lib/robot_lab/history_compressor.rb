@@ -22,6 +22,8 @@ module RobotLab
   #     summarizer: ->(text) { summarizer_robot.run("One sentence: #{text}").reply }
   #   )
   class HistoryCompressor
+    include HistoryMessages
+
     # Minimum text length (characters) to score; shorter messages are kept as-is.
     MIN_SCORE_LENGTH = 20
 
@@ -63,17 +65,8 @@ module RobotLab
     def call
       return @messages if @messages.empty?
 
-      # Classify each message index as pinned (always keep) or scorable
-      pinned_indices   = []
-      scorable_indices = []
-
-      @messages.each_with_index do |msg, idx|
-        if pinned_message?(msg)
-          pinned_indices << idx
-        else
-          scorable_indices << idx
-        end
-      end
+      # Pinned messages are always kept; only the rest are scorable
+      scorable_indices = unpinned_indices(@messages)
 
       # Nothing scorable, or everything fits inside the recent window: return as-is
       return @messages if scorable_indices.empty?
@@ -153,42 +146,6 @@ module RobotLab
       end
 
       result
-    end
-
-    # True if a message should never be scored or removed.
-    #
-    # System messages and tool-related messages are always pinned.
-    # Assistant messages with no text content (tool call dispatchers)
-    # are also pinned to avoid breaking tool_use/tool_result pairing.
-    # :reek:FeatureEnvy -- classifying by a message's own role and text; Message stays a plain value object.
-    def pinned_message?(msg)
-      role = msg.role
-
-      return true if role == :system
-      return true if %i[tool tool_result].include?(role)
-
-      # Any assistant message that dispatches tool calls, even with text:
-      # dropping it would orphan the tool results that answer it.
-      return true if msg.respond_to?(:tool_calls) && msg.tool_calls && !msg.tool_calls.empty?
-
-      # Assistant tool-call dispatcher: content is nil or blank
-      if role == :assistant
-        text = extract_text(msg)
-        return true if text.nil? || text.strip.empty?
-      end
-
-      false
-    end
-
-    # Extract plain text from a message's content field.
-    #
-    # @return [String, nil]
-    def extract_text(msg)
-      content = msg.content
-      case content
-      when String then content
-      when Array  then content.filter_map { |p| p[:text] || p["text"] }.join(" ")
-      end
     end
 
     # Element-wise mean of a list of sparse vectors.
