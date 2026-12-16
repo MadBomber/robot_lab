@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `RobotLab::Capabilities` no longer grants network access for a value it does not
+  recognise. Only `true` and the strings `true`/`yes`/`on`/`1` (any case, surrounding
+  whitespace ignored) grant it; previously any non-nil value did, so a quoted
+  `network: "false"` in `SKILL.md` and a ceiling of `ROBOT_LAB_SANDBOX__NETWORK=false`
+  both read as allowed. (#118)
+- `Capabilities#intersect` compares paths by their real location. Symlinks are resolved
+  on both the requested path and the ceiling root (a path that does not exist yet is
+  resolved through its deepest existing ancestor), so a symlink inside an allowed root
+  that points outside it is no longer granted. Broken symlinks, symlink loops and other
+  unresolvable paths are dropped instead of granted. The returned grant now holds the
+  resolved paths. (#118)
+- An empty path entry is dropped instead of expanding to the working directory.
+  `ROBOT_LAB_SANDBOX__FS_WRITE=` (set but empty) used to make the working directory a
+  writable ceiling root. (#118)
+
 ### Fixed
 
 - `ScriptTool.format_result` names the signal when a skill script is killed by one, e.g.
@@ -20,6 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ArgumentError` (unknown keyword), so Ractor scheduling and a pre-built shared memory were
   only reachable by calling `Network.new` directly. The factory's keywords and defaults now
   match `Network#initialize` exactly; calls that pass neither keyword behave as before (#116).
+- `timeout: true` (or any other non-numeric value) in `SKILL.md` front matter no longer
+  raises `NoMethodError` while the skill loads; it falls back to
+  `Capabilities::DEFAULT_TIMEOUT`. Numeric strings such as `"30"` are accepted. (#118)
+- `fs_read` and `fs_write` accept a comma-separated string (`"lib, docs"`), the form a
+  `ROBOT_LAB_SANDBOX__FS_READ` environment variable delivers. It was treated as a single
+  path. Array elements are still taken whole, so a path containing a comma can be given
+  as a list element. (#118)
+- `Capabilities.from_front_matter` returns the defaults for front matter that is not a
+  Hash instead of indexing into it. (#118)
 
 ## [0.6.3] - 2026-12-08
 
