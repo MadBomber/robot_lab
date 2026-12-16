@@ -47,6 +47,7 @@ bundle exec rake examples:run[1]
 - **`RobotLab`** (`lib/robot_lab.rb`): Module entry point with factory methods `build()` for robots and `create_network()` for networks
 - **`Robot`** (`lib/robot_lab/robot.rb`): Subclass of `RubyLLM::Agent` with template-based prompts, tools, MCP servers, and memory. Creates a persistent chat on initialization. Use `robot.run("...")` to interact. When standalone uses its own memory; when in a network uses shared network memory
 - **`Network`** (`lib/robot_lab/network.rb`): Orchestrates multiple robots with routing logic. Robots execute sequentially sharing memory. Router is a lambda that returns robot names
+- **`Network::RactorTaskKeys`** (`lib/robot_lab/network/ractor_task_keys.rb`): for `parallel_mode: :ractor`, the one place task names are translated to and from the names robot_lab-ractor's scheduler keys on (task names when its `RobotSpec` has `task_name`, robot names for 0.6.1 and earlier), and where an unsatisfiable `depends_on` is rejected before dispatch
 - **`NetworkRun`** (`lib/robot_lab/network_run.rb`): Stateful execution of a network run with isolated memory clone
 
 ### RunConfig

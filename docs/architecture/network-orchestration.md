@@ -403,7 +403,7 @@ end
 
 The number of tasks running at once is capped by the network config's `max_concurrent_robots`, which `Network#run` passes to `call_parallel` as `max_concurrent:`.
 
-Separately, `parallel_mode:` (accepted by both `RobotLab.create_network` and `Network.new`) selects the execution backend. It defaults to `:async` (the SimpleFlow pipeline above). Setting `parallel_mode: :ractor` bypasses SimpleFlow entirely for a Ractor-based scheduler and requires the `robot_lab-ractor` gem — without it, `run` raises `RobotLab::DependencyError`.
+Separately, `parallel_mode:` (accepted by both `RobotLab.create_network` and `Network.new`) selects the execution backend. It defaults to `:async` (the SimpleFlow pipeline above). Setting `parallel_mode: :ractor` bypasses SimpleFlow entirely for a Ractor-based scheduler and requires the `robot_lab-ractor` gem — without it, `run` raises `RobotLab::DependencyError`. In that mode `Network::RactorTaskKeys` is the single place task names are translated to and from the names the scheduler keys on (task names when the extension's `RobotSpec` has `task_name`, robot names for `robot_lab-ractor` 0.6.1 and earlier), so `depends_on` names tasks in both modes and `run` returns `{ task name => reply text }`. A dependency that names no task raises `RobotLab::ConfigurationError` before anything is dispatched.
 
 ## Data Flow
 
