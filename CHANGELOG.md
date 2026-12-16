@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (a signaled process has no exit status). A stopped process reports `stopped by SIG<NAME>`,
   and a signal number with no name on the platform reports `signal <N>`. The wording lives in
   two new helpers, `ScriptTool.failure_reason` and `ScriptTool.signal_label` (#119).
+- `RobotLab.create_network` now accepts and forwards `parallel_mode:` and `memory:` to
+  `Network.new`. Before, `RobotLab.create_network(name: "x", parallel_mode: :ractor)` raised
+  `ArgumentError` (unknown keyword), so Ractor scheduling and a pre-built shared memory were
+  only reachable by calling `Network.new` directly. The factory's keywords and defaults now
+  match `Network#initialize` exactly; calls that pass neither keyword behave as before (#116).
 
 ## [0.6.4] - 2026-12-16
 
