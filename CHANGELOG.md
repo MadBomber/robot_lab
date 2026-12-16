@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `typed_bus` dependency widened from `~> 0.0.1` to `>= 0.0.1, < 0.2`, so robot_lab installs
+  alongside typed_bus 0.1.0.
+
+### Fixed
+
+- `test/test_helper.rb` now requires `bundler/setup` first. `rake test` loads the helper with
+  `ruby -rtest_helper`, which ran before Bundler and activated the newest installed gems
+  instead of the locked ones.
+
 ## [0.6.3] - 2026-12-08
 
 Adds `RobotLab::Delegate` so a lead robot's LLM can hand sub-tasks to worker robots, and
