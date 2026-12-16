@@ -78,11 +78,34 @@ module RobotLab
       format_result(output, status)
     end
 
+    # @param output [String] combined stdout+stderr captured from the script
     # @param status [Process::Status, nil] nil indicates a timeout kill
+    # @return [String] output verbatim on success, otherwise an "Error (<reason>):" header plus output
     def self.format_result(output, status)
       return "Error (timed out):\n#{output}" if status.nil?
+      return output if status.success?
 
-      status.success? ? output : "Error (exit #{status.exitstatus}):\n#{output}"
+      "Error (#{failure_reason(status)}):\n#{output}"
+    end
+
+    # Describe why a process did not succeed. A process killed by a signal has
+    # no exit status (+exitstatus+ is nil), so the signal is named instead.
+    #
+    # @param status [Process::Status] status of a process that did not succeed
+    # @return [String] e.g. "exit 3", "killed by SIGKILL", "stopped by SIGSTOP"
+    def self.failure_reason(status)
+      return "killed by #{signal_label(status.termsig)}" if status.signaled?
+      return "stopped by #{signal_label(status.stopsig)}" if status.stopped?
+
+      code = status.exitstatus
+      code ? "exit #{code}" : 'no exit status'
+    end
+
+    # @param signo [Integer] signal number
+    # @return [String] "SIGKILL"-style name, or "signal <N>" when the platform has no name for it
+    def self.signal_label(signo)
+      name = Signal.signame(signo)
+      name ? "SIG#{name}" : "signal #{signo}"
     end
 
     # @param path [Pathname]
