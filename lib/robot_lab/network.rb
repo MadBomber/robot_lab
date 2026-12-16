@@ -147,8 +147,7 @@ module RobotLab
       @bus_poller.add_group(poller_group)
       robot.assign_bus_poller(@bus_poller, group: poller_group) if robot.respond_to?(:assign_bus_poller, true)
 
-      @robots[name.to_s] = robot
-      @tasks[name.to_s] = task_wrapper
+      register_task(name.to_s, robot, task_wrapper)
       @pipeline.step(name, task_wrapper, depends_on: depends_on)
       self
     end
@@ -406,6 +405,12 @@ module RobotLab
     end
 
     private
+
+    # Record +robot+ and its task wrapper under the task's string +key+.
+    def register_task(key, robot, task_wrapper)
+      @robots[key] = robot
+      @tasks[key] = task_wrapper
+    end
 
     # :reek:TooManyStatements -- linear build-specs/run/shutdown sequence for the ractor scheduler.
     def run_with_ractor_scheduler(run_context)
