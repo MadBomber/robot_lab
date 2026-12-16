@@ -1,5 +1,11 @@
 # frozen_string_literal: true
 
+# The Rakefile loads this file with `ruby -rtest_helper`, and Ruby runs
+# command-line -r options before the `-rbundler/setup` that `bundle exec` puts
+# in RUBYOPT. Set Bundler up here so every gem below is the locked version,
+# not whichever version happens to be the newest one installed.
+require 'bundler/setup'
+
 require 'simplecov'
 SimpleCov.start do
   add_filter '/test/'

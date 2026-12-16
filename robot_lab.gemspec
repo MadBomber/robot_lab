@@ -54,7 +54,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "ruby_llm-providers-lms", "~> 0.2.1"
   spec.add_dependency "prompt_manager", "~> 1.0"
   spec.add_dependency "async", "~> 2.0"
-  spec.add_dependency "typed_bus", "~> 0.0.1"
+  spec.add_dependency "typed_bus", ">= 0.0.1", "< 0.2"
   spec.add_dependency "simple_flow", "~> 0.4"
   # simple_flow requires tsort without declaring it; Ruby 4.1 moves tsort
   # from the default gems to the bundled gems.

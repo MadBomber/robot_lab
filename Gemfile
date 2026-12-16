@@ -41,3 +41,12 @@ group :test do
   gem "simplecov", require: false
   gem "sqlite3"
 end
+
+# tokenizers (via robot_lab-document_store -> fastembed) has no release that
+# builds on Ruby 4.1 yet. Upstream master already carries the fix (magnus 0.9,
+# rb-sys 0.9.130); this fork branch pins that commit. Building from git needs a
+# Rust toolchain, so older Rubies keep using the precompiled release.
+# Remove once tokenizers > 0.7.0 is released.
+if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.1")
+  gem "tokenizers", github: "MadBomber/tokenizers-ruby", branch: "ruby-4.1"
+end

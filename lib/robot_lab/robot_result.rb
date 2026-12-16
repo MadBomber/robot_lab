@@ -180,18 +180,17 @@ module RobotLab
     # @param hash [Hash] Serialized result data
     # @return [RobotResult]
     #
-    # :reek:DuplicateMethodCall -- Message.from_hash maps four distinct message collections; there is no shared receiver to hoist.
     def self.from_hash(hash)
       hash = hash.transform_keys(&:to_sym)
 
       new(
         robot_name: hash[:robot_name],
-        output: (hash[:output] || []).map { |m| Message.from_hash(m) },
-        tool_calls: (hash[:tool_calls] || []).map { |m| Message.from_hash(m) },
+        output: messages_from(hash[:output] || []),
+        tool_calls: messages_from(hash[:tool_calls] || []),
         created_at: hash[:created_at] ? Time.parse(hash[:created_at].to_s) : nil,
         id: hash[:id],
-        prompt: hash[:prompt]&.map { |m| Message.from_hash(m) },
-        history: hash[:history]&.map { |m| Message.from_hash(m) },
+        prompt: messages_from(hash[:prompt]),
+        history: messages_from(hash[:history]),
         raw: hash[:raw],
         stop_reason: hash[:stop_reason],
         input_tokens: hash[:input_tokens] || 0,
@@ -201,6 +200,12 @@ module RobotLab
         result.delegated_by = hash[:delegated_by]
       end
     end
+
+    # Messages rebuilt from a list of serialized hashes; nil stays nil.
+    def self.messages_from(list)
+      list&.map { |m| Message.from_hash(m) }
+    end
+    private_class_method :messages_from
 
     private
 

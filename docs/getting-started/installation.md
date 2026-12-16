@@ -41,7 +41,7 @@ RobotLab automatically installs these core dependencies:
 | `myway_config` (~> 0.1) | Layered configuration (defaults, env vars, config files) |
 | `zeitwerk` (~> 2.6) | Autoloading and eager loading |
 | `async` (~> 2.0) | Fiber-based concurrency |
-| `typed_bus` (~> 0.0.1) | Typed message bus for robot-to-robot messaging |
+| `typed_bus` (>= 0.0.1, < 0.2) | Typed message bus for robot-to-robot messaging |
 | `ractor_queue` (~> 0.2) | Queue used by the Network bus poller |
 
 ### Optional Dependencies

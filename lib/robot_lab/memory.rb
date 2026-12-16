@@ -268,13 +268,7 @@ module RobotLab
       key = key.to_sym
       return self[key] = value if RESERVED_KEYS.include?(key)
 
-      old_value = nil
-
-      # Store the value
-      @mutex.synchronize do
-        old_value = @backend[key]
-        @backend[key] = value
-      end
+      old_value = replace_value(key, value)
 
       # Wake any threads waiting for this key (synchronous - they need the value)
       wake_waiters(key, value)
@@ -702,6 +696,15 @@ module RobotLab
     end
 
     private
+
+    # Store +value+ under +key+ and return the value it replaced (nil if none).
+    def replace_value(key, value)
+      @mutex.synchronize do
+        old_value = @backend[key]
+        @backend[key] = value
+        old_value
+      end
+    end
 
     def document_store
       unless RobotLab.extension_loaded?(:document_store)
