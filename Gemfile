@@ -48,5 +48,5 @@ end
 # Rust toolchain, so older Rubies keep using the precompiled release.
 # Remove once tokenizers > 0.7.0 is released.
 if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.1")
-  gem "tokenizers", github: "MadBomber/tokenizers-ruby", branch: "ruby-4.1"
+  gem "tokenizers", github: "MadBomber/robot_lab-tokenizer", branch: "ruby-4.1"
 end
