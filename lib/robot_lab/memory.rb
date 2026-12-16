@@ -268,13 +268,7 @@ module RobotLab
       key = key.to_sym
       return self[key] = value if RESERVED_KEYS.include?(key)
 
-      old_value = nil
-
-      # Store the value
-      @mutex.synchronize do
-        old_value = @backend[key]
-        @backend[key] = value
-      end
+      old_value = swap_value(key, value)
 
       # Wake any threads waiting for this key (synchronous - they need the value)
       wake_waiters(key, value)
@@ -843,6 +837,19 @@ module RobotLab
       result
     ensure
       waiter&.close
+    end
+
+    # Store a value under the lock and return the value it replaced.
+    #
+    # @param key [Symbol] the key to set
+    # @param value [Object] the value to store
+    # @return [Object, nil] the previous value, or nil if the key was unset
+    def swap_value(key, value)
+      @mutex.synchronize do
+        old_value = @backend[key]
+        @backend[key] = value
+        old_value
+      end
     end
 
     # :reek:UncommunicativeVariableName -- single-char block vars are accepted style here (RuboCop allows them).
