@@ -7,7 +7,6 @@ source "https://rubygems.org"
 gemspec
 
 group :development, :test do
-  gem 'aigcm'
   gem 'amazing_print'
   gem "archspec"
   gem 'classifier', '~> 2.3'
