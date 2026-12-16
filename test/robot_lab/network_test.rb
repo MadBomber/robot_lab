@@ -422,11 +422,11 @@ class RobotLab::NetworkTest < Minitest::Test
   end
 
   def test_ractor_scheduler_is_shut_down_after_a_successful_run
-    scheduler = fake_ractor_scheduler { :results }
+    scheduler = fake_ractor_scheduler { { "a" => "done" } }
     network = RobotLab::Network.new(name: "ractor_net", parallel_mode: :ractor) {}
 
     with_fake_ractor_extension(scheduler) do
-      assert_equal :results, network.run(message: "hi")
+      assert_equal({ "a" => "done" }, network.run(message: "hi"))
     end
 
     assert_equal [:shutdown], scheduler.calls
@@ -483,10 +483,12 @@ class RobotLab::NetworkTest < Minitest::Test
   def with_fake_ractor_extension(scheduler)
     scheduler_class = Class.new { define_singleton_method(:new) { |**| scheduler } }
     RobotLab.const_set(:RactorNetworkScheduler, scheduler_class)
+    RobotLab.const_set(:RobotSpec, Data.define(:name))
     RobotLab.register_extension(:ractor, scheduler_class)
     yield
   ensure
     RobotLab.instance_variable_get(:@extensions).delete(:ractor)
+    RobotLab.send(:remove_const, :RobotSpec)
     RobotLab.send(:remove_const, :RactorNetworkScheduler)
   end
 end

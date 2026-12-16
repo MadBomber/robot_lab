@@ -107,6 +107,18 @@ Execution strategy for `run`. `:async` uses the SimpleFlow pipeline;
 `parallel_mode:` on `RobotLab.create_network` or `Network.new`. The value is not
 validated: anything other than `:ractor` runs the SimpleFlow pipeline.
 
+Under `:ractor`, `depends_on` names tasks exactly as it does under `:async`; a task does
+not have to share its robot's name. Before dispatching anything, `run` checks that the
+network can finish:
+
+- a `depends_on` that names no step added with `task` raises
+  `RobotLab::ConfigurationError`. Steps inside a `parallel` block are not dispatched in
+  Ractor mode, so depending on one (or on the group's name) is rejected the same way.
+- with `robot_lab-ractor` 0.6.1 or earlier, which keys results by robot name only, two
+  tasks whose robots share a name (one robot serving two tasks, say) raise
+  `RobotLab::DependencyError`. Later releases carry the task name in `RobotSpec` and
+  have no such limit.
+
 ### hooks
 
 ```ruby
@@ -154,8 +166,9 @@ Execute the network pipeline.
 `network_config:` (only when the network's `RunConfig` is non-empty). The whole
 execution is wrapped in the `:network_run` hook family.
 
-**Returns:** `SimpleFlow::Result` — except under `parallel_mode: :ractor`, where
-`RactorNetworkScheduler#run_pipeline` returns its own results structure.
+**Returns:** `SimpleFlow::Result` — except under `parallel_mode: :ractor`, where it
+returns a `Hash` of task name (`String`) => that task's reply text (`String`), in
+completion order.
 
 !!! note "Member robots still default to `tools: :none`"
     Task-level `tools:`/`mcp:` default to `:none` just like `Robot#run`. Declare
