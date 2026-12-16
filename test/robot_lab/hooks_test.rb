@@ -508,7 +508,7 @@ class RobotLabCompactionHooksTest < Minitest::Test
     robot = compactable_robot(threshold: 0.0)
     RobotLab.on(BeforeCompactionHook)
     robot.send(:maybe_compact)
-    assert_equal [[:before, robot.name, :context_window, 1]], BeforeCompactionHook.events
+    assert_equal [[:before, robot.name, :compress, 1]], BeforeCompactionHook.events
   end
 
   def test_after_compaction_fires_with_compacted_messages
