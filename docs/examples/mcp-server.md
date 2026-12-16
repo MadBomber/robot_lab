@@ -208,8 +208,8 @@ result = network.run(message: "Analyze the project structure")
 > against the global `:none` and yields nothing, so leave `tools:`/`mcp:` unset
 > in the constructor and opt in on the run. Inside a **network** whose `config:`
 > supplies `tools:`/`mcp:`, build-time `:inherit` is exactly how a robot opts
-> into that list. A network-level `config:` propagates *only* `mcp` and `tools`;
-> LLM fields and callbacks are never inherited from the network.
+> into that list. A network-level `config:` propagates *only* `mcp` and `tools` (and the
+> auto-compaction fields); LLM fields and callbacks are never inherited from the network.
 
 ## Remote servers
 

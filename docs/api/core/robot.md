@@ -64,7 +64,7 @@ Robot.new(
 
 !!! warning "The keyword list is closed"
     `Robot#initialize` has no `**rest`. Any keyword not listed above raises
-    `ArgumentError`. In particular `auto_compact:`, `compact_threshold:`,
+    `ArgumentError`. In particular `auto_compact:`, `compact_threshold:` (and the other `compact_*` fields),
     `ractor_pool_size:`, `max_concurrent_robots:`, and `max_tools:` are
     **`RunConfig` fields only** — pass them via `config:`, not as constructor
     kwargs. There is no `memory:`, `learn:`, or `learn_domain:` keyword.
@@ -267,7 +267,9 @@ Snapshot of the robot's merged `RunConfig` as a plain Hash, `.compact`ed so unse
 fields are omitted. Reports exactly these keys when set: `model`, `temperature`,
 `top_p`, `top_k`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `stop`,
 `tools`, `mcp`, `max_tool_rounds`, `doom_loop_threshold`, `auto_compact`,
-`compact_threshold`, `token_budget`, `cost_budget`.
+`compact_threshold`, `compact_at_messages`, `compact_at_tokens`,
+`compact_strategy`, `compact_options`, `token_budget`, `cost_budget`,
+`tool_approval`.
 
 This is a *view*, not the config object — use `robot.config` for the `RunConfig` itself.
 
@@ -793,6 +795,71 @@ saved = robot.messages.dup
 robot.replace_messages(saved)
 ```
 
+### shrink_history
+
+```ruby
+robot.shrink_history(strategy: :compress, **options)
+# => self
+```
+
+Shrink the conversation history in place with one of three strategies. The
+options are the keywords of the chosen strategy.
+
+| `strategy:` | Options | Default | Behaviour |
+|-------------|---------|---------|-----------|
+| `:compress` *(default)* | `recent_turns`, `keep_threshold`, `drop_threshold`, `summarizer` | `3`, `0.6`, `0.2`, `nil` | Relevance tiers; identical to [`compress_history`](#compress_history). Needs the `classifier` gem |
+| `:truncate` | `max_messages`, `max_tokens` | `nil`, `nil` — at least one is required | Keep the newest messages, drop the rest. No optional gem |
+| `:summarize` | `keep_turns`, `summarizer` | `3`, `nil` | Replace everything older than the last `keep_turns` turns with one assistant summary message from `summarizer.(text)`. No optional gem |
+
+`strategy` may be a Symbol or a String.
+
+**Returns:** `self`
+
+**Raises:** `ArgumentError` for an unknown strategy, an option the strategy
+does not take, `:truncate` with neither limit, or a limit / `keep_turns` that
+is not a non-negative Integer. `RobotLab::DependencyError` for `:compress`
+without the `classifier` gem.
+
+Rules common to every strategy:
+
+- **Pinned messages are never removed, summarized or moved:** system messages,
+  `:tool` results, and assistant messages that carry tool calls or have no
+  text. A tool call and its results therefore always stay together and in order.
+- Message order is preserved; the system message stays first.
+- When nothing has to change, the history is left untouched.
+
+`:truncate`:
+
+- `max_messages` counts non-pinned messages. `max_tokens` budgets the whole
+  result, pinned included, estimated as `characters / 4`. With both, the
+  stricter wins. `0` keeps only the pinned messages.
+- The kept window is contiguous from the end and starts on a user message —
+  leading assistant replies whose user message was dropped are dropped too
+  (unless the window holds no user message at all).
+- If pinned messages alone exceed `max_tokens`, all non-pinned messages are
+  dropped and the result stays over budget; nothing is raised.
+
+`:summarize`:
+
+- A turn starts at a user message; the last `keep_turns` turns are kept verbatim.
+- The summary is one `:assistant` message placed directly before those turns.
+- No `summarizer:` → falls back to `:truncate` (`max_messages: keep_turns * 2`)
+  and logs a warning.
+- Fewer than two messages to summarize → no-op, summarizer not called. An
+  earlier summary is folded into the next one, so there is at most one.
+- Blank or `nil` summary → history unchanged, warning logged. A non-String
+  is converted with `to_s`. An exception from the summarizer propagates and
+  leaves the history untouched.
+
+```ruby
+robot.shrink_history(strategy: :truncate, max_messages: 20)
+robot.shrink_history(strategy: :summarize, keep_turns: 5,
+                     summarizer: ->(text) { summarizer_bot.run("Summarize: #{text}").reply })
+```
+
+The strategies themselves are plain objects — see
+[`HistoryShrinker`](../support.md#robotlabhistoryshrinker).
+
 ### compress_history
 
 ```ruby
@@ -805,8 +872,9 @@ robot.compress_history(
 # => self
 ```
 
-Shrink the conversation by scoring each older turn against the most recent
-context and dropping or summarizing the least relevant ones. Internally builds a
+Equivalent to `shrink_history(strategy: :compress, ...)`. Shrink the conversation
+by scoring each older turn against the most recent context and dropping or
+summarizing the least relevant ones. Internally builds a
 `RobotLab::HistoryCompressor` and hands the result to `replace_messages`.
 
 **Parameters:**
@@ -833,9 +901,11 @@ robot.compress_history(recent_turns: 5, summarizer: ->(text) { text[0, 200] })
 ```
 
 `auto_compact: :context_window` on a `RunConfig` calls this automatically before
-an LLM call once estimated tokens exceed `compact_threshold` (default `0.80`) of
-the model's context window. When the `classifier` gem is missing there, the
-`DependencyError` is caught, logged at `:warn`, and compaction is skipped.
+an LLM call once estimated tokens reach `compact_threshold` (default `0.80`) of
+the model's context window, unless `compact_strategy` names another strategy.
+When the `classifier` gem is missing there, the `DependencyError` is caught,
+logged at `:warn`, and compaction is skipped. See
+[Auto-compaction fields](#auto-compaction-fields).
 
 ### delegate
 
@@ -978,7 +1048,8 @@ RobotLab.build(name: "x", max_tokens: 100).to_h
 
 The `config` value comes from `RunConfig#to_json_hash`, which omits the
 non-serializable fields (`on_tool_call`, `on_tool_result`, `on_content`,
-`on_tool_approval`, `on_input_request`, `bus`, `auto_compact`).
+`on_tool_approval`, `on_input_request`, `bus`, `auto_compact`) and any callable
+inside `compact_options` (a summarizer).
 
 ## Memory Behavior
 
@@ -1115,11 +1186,12 @@ robot.config  #=> RunConfig with model: "claude-sonnet-4", temperature: 0.9, ...
 | LLM | `LLM_FIELDS` | `model`, `temperature`, `top_p`, `top_k`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `stop` |
 | Tools | `TOOL_FIELDS` | `mcp`, `tools` |
 | Callbacks | `CALLBACK_FIELDS` | `on_tool_call`, `on_tool_result`, `on_content`, `on_tool_approval`, `on_input_request` |
-| Infrastructure | `INFRA_FIELDS` | `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `max_tools`, `tool_approval` |
+| Infrastructure | `INFRA_FIELDS` | `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`, `max_tools`, `tool_approval` |
 
-Five of those infrastructure fields are `RunConfig`-only — they are **not**
+Nine of those infrastructure fields are `RunConfig`-only — they are **not**
 `Robot.new` keywords: `ractor_pool_size`, `max_concurrent_robots`,
-`auto_compact`, `compact_threshold`, `max_tools`. (`max_concurrent_robots` is
+`auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`,
+`compact_strategy`, `compact_options`, `max_tools`. (`max_concurrent_robots` is
 consumed by `Network`, not by `Robot`; `ractor_pool_size` by the
 `robot_lab-ractor` extension.)
 
@@ -1135,15 +1207,43 @@ Other `RunConfig` API:
 | `RunConfig.new(**kwargs) { \|c\| ... }` | Keyword construction plus an optional block DSL (`c.model "..."`) |
 | `#merge(other)` | Returns a **new** RunConfig; the other's non-nil values win |
 | `#to_h` | The explicitly-set fields |
-| `#to_json_hash` | `to_h` minus `NON_SERIALIZABLE_FIELDS` (`on_tool_call`, `on_tool_result`, `on_content`, `bus`, `auto_compact`) |
+| `#to_json_hash` | `to_h` minus `NON_SERIALIZABLE_FIELDS` (`on_tool_call`, `on_tool_result`, `on_content`, `bus`, `auto_compact`), and minus callable values inside `compact_options` |
 | `#apply_to(chat, provider: nil, assume_model_exists: false)` | Applies `LLM_FIELDS` via `chat.with_<field>`, guarded by `respond_to?` |
 | `#empty?` / `#key?(field)` | Introspection |
-| `RunConfig.from_front_matter(metadata)` | Builds a RunConfig from a template's parsed metadata |
+| `RunConfig.from_front_matter(metadata)` | Builds a RunConfig from a template's parsed metadata (LLM, tool and auto-compaction fields) |
 
-!!! note "A network-level `config:` only propagates `mcp` and `tools`"
+#### Auto-compaction fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `auto_compact` | `:none`, `:context_window`, `Proc`, `nil` | `nil` | `:context_window` arms the context-window trigger; a `Proc` is called with the robot and owns decision and strategy; `:none` disables auto-compaction even when thresholds are set |
+| `compact_threshold` | `Float` | `0.80` | Context-window fraction at which `:context_window` fires |
+| `compact_at_messages` | positive `Integer` | `nil` | Fires when `chat.messages.size >` this. Enables auto-compaction on its own |
+| `compact_at_tokens` | positive `Integer` | `nil` | Fires when estimated tokens (`characters / 4`) `>` this. Enables auto-compaction on its own |
+| `compact_strategy` | `:compress`, `:truncate`, `:summarize` | `:compress` | Strategy run when a trigger fires |
+| `compact_options` | `Hash` | `{}` | Keyword options for that strategy, as for [`shrink_history`](#shrink_history) |
+
+Strings are accepted for `auto_compact` and `compact_strategy`, and string
+keys for `compact_options`, so YAML and JSON values work. Invalid values raise
+`ArgumentError` when set.
+
+Triggers are checked in the order messages → tokens → context window; the
+first that fires is reported as `trigger` on the
+[`CompactionHookContext`](../hooks.md#compactionhookcontext-event-compaction)
+and compaction runs once. `:truncate` without `max_messages`/`max_tokens` in
+`compact_options` targets half of the limit that fired. A built-in strategy
+that fails is logged at `:warn` and skipped; a Proc's exception propagates.
+
+Unlike other fields, these six are also read from the **network/task config
+at run time** (the robot's own values win) and from **template front matter**
+(constructor values win).
+
+!!! note "A network-level `config:` only propagates `mcp`, `tools` and the auto-compaction fields"
     LLM fields and callbacks (`on_content`, `on_tool_call`, `on_tool_result`)
     are read from the robot's own config at construction time and are never
-    inherited from a network. A member robot picks up the network's `mcp`/`tools`
+    inherited from a network. The auto-compaction fields (`auto_compact`,
+    `compact_*`) are the exception: a network or task config supplies them as
+    run-time defaults to every member robot. A member robot picks up the network's `mcp`/`tools`
     only when it opts in with `:inherit`. `max_concurrent_robots` is the one
     field the network itself consumes.
 
@@ -1224,7 +1324,7 @@ Tools and MCP servers use hierarchical resolution: **runtime > robot > task > ne
 ```
 RobotLab.config (global)
   |
-  +-- Network (config:)  -- propagates only mcp/tools to members
+  +-- Network (config:)  -- propagates only mcp/tools (and auto-compaction defaults) to members
   |     |
   |     +-- Task (config:)  -- likewise only mcp/tools
   |     |     |

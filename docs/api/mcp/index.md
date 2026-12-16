@@ -104,7 +104,8 @@ server — they are not raised.
 
 A robot can inherit its MCP server list from the network's `config:`. This is one
 of only two fields (`mcp` and `tools`) that a network-level `RunConfig`
-propagates to member robots, and only when the robot opts in with `:inherit`:
+propagates to member robots through `:inherit` (the auto-compaction fields are
+the only others that reach a robot at all), and only when the robot opts in:
 
 ```ruby
 network = RobotLab.create_network(
