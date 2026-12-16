@@ -8,10 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-16
+
+Allows typed_bus 0.1.x and makes the development bundle and test suite work on the Ruby 4.1
+previews. No API changes.
+
 ### Changed
 
 - `typed_bus` dependency widened from `~> 0.0.1` to `>= 0.0.1, < 0.2`, so robot_lab installs
   alongside typed_bus 0.1.0.
+- Development only: on Ruby 4.1 and newer the Gemfile takes `tokenizers` (a dependency of
+  `robot_lab-document_store` through `fastembed`) from the `MadBomber/tokenizers-ruby` fork,
+  because the released 0.7.0 does not build there.
+- Removed `.ruby-version`, which pinned the repo to Ruby 4.0.9. The gemspec's
+  `required_ruby_version` (`>= 4.0.9`) is unchanged.
 
 ### Fixed
 

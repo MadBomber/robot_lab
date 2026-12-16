@@ -1,6 +1,8 @@
 # RobotLab
 
 > [!TIP]
+> **v0.6.4** allows `typed_bus` 0.1.x and makes the development bundle work on the Ruby 4.1 previews; it has no API changes.
+>
 > **v0.6.3** adds `RobotLab::Delegate`, a built-in tool that lets a lead robot's LLM hand sub-tasks to a fixed set of worker robots and track their token cost. It also adds 18 runnable robot-team pattern examples in [`examples/36_robot_teams/`](examples/36_robot_teams/README.md).
 
 > [!NOTE]
