@@ -3836,7 +3836,8 @@ through ERB.</p>
 <p>[!WARNING]
 <strong>A network-level <code>config:</code> propagates only <code>mcp</code> and <code>tools</code></strong> — and only when
 the member robot opts in by passing <code>mcp: :inherit</code> / <code>tools: :inherit</code> on its
-<code>run</code>. LLM fields (<code>model</code>, <code>temperature</code>, <code>max_tokens</code>, …) and callbacks
+<code>run</code> — <strong>plus the auto-compaction fields</strong> (<code>auto_compact</code>, <code>compact_*</code>), which
+every member robot reads as run-time defaults beneath its own config. LLM fields (<code>model</code>, <code>temperature</code>, <code>max_tokens</code>, …) and callbacks
 (<code>on_content</code>, <code>on_tool_call</code>, <code>on_tool_result</code>) are read from each robot's
 <strong>own</strong> config at construction time and are never inherited from the network.
 The only field the network itself consumes is <code>max_concurrent_robots</code>.</p>
@@ -3879,7 +3880,7 @@ same <code>mcp</code>/<code>tools</code>-only limitation.</p>
 </tr>
 <tr>
 <td><strong>Infrastructure</strong></td>
-<td><code>bus</code>, <code>enable_cache</code>, <code>max_tool_rounds</code>, <code>token_budget</code>, <code>cost_budget</code>, <code>max_tools</code>, <code>ractor_pool_size</code>, <code>max_concurrent_robots</code>, <code>doom_loop_threshold</code>, <code>auto_compact</code>, <code>compact_threshold</code>, <code>tool_approval</code></td>
+<td><code>bus</code>, <code>enable_cache</code>, <code>max_tool_rounds</code>, <code>token_budget</code>, <code>cost_budget</code>, <code>max_tools</code>, <code>ractor_pool_size</code>, <code>max_concurrent_robots</code>, <code>doom_loop_threshold</code>, <code>auto_compact</code>, <code>compact_threshold</code>, <code>compact_at_messages</code>, <code>compact_at_tokens</code>, <code>compact_strategy</code>, <code>compact_options</code>, <code>tool_approval</code></td>
 </tr>
 </tbody>
 </table>

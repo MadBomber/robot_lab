@@ -3902,9 +3902,14 @@ name comes from the hook method names, not from <code>event</code>.</p>
 <td>The effective <code>RunConfig</code></td>
 </tr>
 <tr>
-<td><code>strategy</code></td>
+<td><code>trigger</code></td>
 <td></td>
-<td><code>:context_window</code>, or <code>:custom</code> when <code>auto_compact</code> is a <code>Proc</code></td>
+<td>Why it fired: <code>:messages</code>, <code>:tokens</code>, <code>:context_window</code>, or <code>:custom</code> when <code>auto_compact</code> is a <code>Proc</code></td>
+</tr>
+<tr>
+<td><code>strategy</code></td>
+<td>rw</td>
+<td><code>:compress</code>, <code>:truncate</code>, <code>:summarize</code>, or <code>:custom</code>. Core rewrites it with the strategy that actually ran (<code>:summarize</code> without a summarizer runs <code>:truncate</code>)</td>
 </tr>
 <tr>
 <td><code>compacted_messages</code></td>

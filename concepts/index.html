@@ -3175,7 +3175,8 @@ differs from <code>RubyLLM::Tool#name</code>:</p>
 </tbody>
 </table>
 <p>A task-level <code>config:</code> is merged into the network config, so like a
-network-level config it propagates <strong>only <code>mcp</code> and <code>tools</code></strong> — not <code>model</code>,
+network-level config it propagates <strong>only <code>mcp</code>, <code>tools</code> and the
+auto-compaction fields</strong> (<code>auto_compact</code>, <code>compact_*</code>) — not <code>model</code>,
 <code>temperature</code>, or callbacks.</p>
 </blockquote>
 <h2 id="simpleflowresult">SimpleFlow::Result<a class="headerlink" href="#simpleflowresult" title="Permanent link">&para;</a></h2>

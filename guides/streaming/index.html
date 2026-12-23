@@ -2985,8 +2985,8 @@ fire for every chunk. The <strong>stored callback fires first</strong>, then the
 <blockquote>
 <p>[!WARNING]
 <code>on_content</code> is read from the <strong>robot's own</strong> config when the robot is
-constructed. A network-level <code>config:</code> propagates only <code>mcp</code> and <code>tools</code> to
-member robots — it will <strong>not</strong> supply <code>on_content</code> to them. Put the callback
+constructed. A network-level <code>config:</code> propagates only <code>mcp</code>, <code>tools</code> and the
+auto-compaction fields to member robots — it will <strong>not</strong> supply <code>on_content</code> to them. Put the callback
 on each robot (or on the <code>config:</code> you pass to that robot).</p>
 </blockquote>
 <h2 id="web-integration">Web Integration<a class="headerlink" href="#web-integration" title="Permanent link">&para;</a></h2>

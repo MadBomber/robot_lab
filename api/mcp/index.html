@@ -2750,7 +2750,8 @@ server — they are not raised.</p>
 <h3 id="mcp-in-networks">MCP in Networks<a class="headerlink" href="#mcp-in-networks" title="Permanent link">&para;</a></h3>
 <p>A robot can inherit its MCP server list from the network's <code>config:</code>. This is one
 of only two fields (<code>mcp</code> and <code>tools</code>) that a network-level <code>RunConfig</code>
-propagates to member robots, and only when the robot opts in with <code>:inherit</code>:</p>
+propagates to member robots through <code>:inherit</code> (the auto-compaction fields are
+the only others that reach a robot at all), and only when the robot opts in:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">network</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">.</span><span class="n">create_network</span><span class="p">(</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"dev"</span><span class="p">,</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="ss">config</span><span class="p">:</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">RunConfig</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">mcp</span><span class="p">:</span><span class="w"> </span><span class="o">[</span><span class="no">GitHub</span><span class="o">]</span><span class="p">)</span>

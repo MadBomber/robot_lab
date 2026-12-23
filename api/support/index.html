@@ -2135,6 +2135,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#robotlabhistoryshrinker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::HistoryShrinker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabtruncator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::Truncator
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabhistorysummarizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::HistorySummarizer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabhistorymessages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::HistoryMessages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabcompactionplan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::CompactionPlan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#robotlabtextanalysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3647,6 +3702,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#robotlabhistoryshrinker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::HistoryShrinker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabtruncator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::Truncator
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabhistorysummarizer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::HistorySummarizer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabhistorymessages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::HistoryMessages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#robotlabcompactionplan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RobotLab::CompactionPlan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#robotlabtextanalysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4057,8 +4167,33 @@ the guides; this page is the API surface, so nothing public is left undocumented
 </tr>
 <tr>
 <td><a href="#robotlabhistorycompressor"><code>HistoryCompressor</code></a></td>
-<td><code>compress_history</code> / <code>auto_compact</code></td>
+<td><code>compress_history</code> / the <code>:compress</code> strategy</td>
 <td><a href="../../guides/observability/#context-window-compression">Context Compression</a></td>
+</tr>
+<tr>
+<td><a href="#robotlabhistoryshrinker"><code>HistoryShrinker</code></a></td>
+<td><code>shrink_history</code> strategy dispatch</td>
+<td><a href="../../guides/observability/#robotshrink_history">Context Compression</a></td>
+</tr>
+<tr>
+<td><a href="#robotlabtruncator"><code>Truncator</code></a></td>
+<td>The <code>:truncate</code> strategy</td>
+<td><a href="../../guides/observability/#truncation">Truncation</a></td>
+</tr>
+<tr>
+<td><a href="#robotlabhistorysummarizer"><code>HistorySummarizer</code></a></td>
+<td>The <code>:summarize</code> strategy</td>
+<td><a href="../../guides/observability/#summarization">Summarization</a></td>
+</tr>
+<tr>
+<td><a href="#robotlabhistorymessages"><code>HistoryMessages</code></a></td>
+<td>Pinned-message rules and the token estimate</td>
+<td>—</td>
+</tr>
+<tr>
+<td><a href="#robotlabcompactionplan"><code>CompactionPlan</code></a></td>
+<td>Auto-compaction trigger decision</td>
+<td><a href="../../guides/observability/#automatic-context-compaction">Automatic Context Compaction</a></td>
 </tr>
 <tr>
 <td><a href="#robotlabconvergence"><code>Convergence</code></a></td>
@@ -4577,9 +4712,9 @@ make a loop <em>fatal</em>, use <code>max_tool_rounds:</code> and its <code>Tool
 </div>
 <hr />
 <h2 id="robotlabhistorycompressor">RobotLab::HistoryCompressor<a class="headerlink" href="#robotlabhistorycompressor" title="Permanent link">&para;</a></h2>
-<p>The algorithm behind <a href="../core/robot/#compress_history"><code>robot.compress_history</code></a>
-and <code>auto_compact: :context_window</code>. Requires the optional <code>classifier</code> gem
-(<code>~&gt; 2.3</code>).</p>
+<p>The algorithm behind <a href="../core/robot/#compress_history"><code>robot.compress_history</code></a>,
+i.e. the <code>:compress</code> strategy of <code>shrink_history</code> and the default strategy of
+auto-compaction. Requires the optional <code>classifier</code> gem (<code>~&gt; 2.3</code>).</p>
 <h3 id="constructor_2">Constructor<a class="headerlink" href="#constructor_2" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">HistoryCompressor</span><span class="o">.</span><span class="n">new</span><span class="p">(</span>
 </span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="ss">messages</span><span class="p">:,</span><span class="w"> </span><span class="ss">recent_turns</span><span class="p">:,</span><span class="w"> </span><span class="ss">keep_threshold</span><span class="p">:,</span><span class="w"> </span><span class="ss">drop_threshold</span><span class="p">:,</span><span class="w"> </span><span class="ss">summarizer</span><span class="p">:</span>
@@ -4587,7 +4722,8 @@ and <code>auto_compact: :context_window</code>. Requires the optional <code>clas
 </span></code></pre></div>
 <p>All five are <strong>required</strong> keywords — the defaults you see documented
 (<code>recent_turns: 3</code>, <code>keep_threshold: 0.6</code>, <code>drop_threshold: 0.2</code>,
-<code>summarizer: nil</code>) live on <code>Robot#compress_history</code>, not here.</p>
+<code>summarizer: nil</code>) live on <code>HistoryShrinker.compress</code> (which
+<code>Robot#compress_history</code> calls), not here.</p>
 <p><strong>Raises <code>ArgumentError</code></strong> when <code>keep_threshold &lt;= drop_threshold</code>.</p>
 <h3 id="call_1">call<a class="headerlink" href="#call_1" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="n">compressed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">compressor</span><span class="o">.</span><span class="n">call</span><span class="w">  </span><span class="c1"># =&gt; Array — the new message array</span>
@@ -4624,9 +4760,8 @@ scores each older message against it:</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Pinned messages are never scored or removed:</strong> system messages, <code>:tool</code> and
-<code>:tool_result</code> messages, and any assistant message with blank content (a tool-call
-dispatcher — removing one would orphan its <code>tool_result</code>).</p>
+<p><strong>Pinned messages are never scored or removed</strong> — the rule is shared with the
+other strategies through <a href="#robotlabhistorymessages"><code>HistoryMessages.pinned_message?</code></a>.</p>
 <p>Scoring uses <strong>stemmed term frequencies without IDF</strong>. IDF on a topic-focused
 corpus suppresses exactly the shared terms that signal relevance, so it would
 invert the ranking.</p>
@@ -4676,6 +4811,191 @@ reconciler call when two verifiers already agree. Requires the <code>classifier<
 <p>Stemmed term-frequency cosine similarity. Returns <code>0.0</code> when <strong>either</strong> text is
 shorter than <code>MIN_TEXT_LENGTH</code> after stripping — so two short but identical
 strings score zero, not one.</p>
+<hr />
+<h2 id="robotlabhistoryshrinker">RobotLab::HistoryShrinker<a class="headerlink" href="#robotlabhistoryshrinker" title="Permanent link">&para;</a></h2>
+<p>The strategy dispatcher behind <a href="../core/robot/#shrink_history"><code>robot.shrink_history</code></a>
+and auto-compaction. A module of functions over a plain message array: it never
+touches a robot or a chat, so every strategy can be exercised in isolation.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">HistoryShrinker</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span><span class="w"> </span><span class="ss">strategy</span><span class="p">:</span><span class="w"> </span><span class="ss">:truncate</span><span class="p">,</span><span class="w"> </span><span class="ss">max_messages</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span>
+</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="n">result</span><span class="o">.</span><span class="n">messages</span><span class="w">  </span><span class="c1"># =&gt; the shrunk Array (the same object when nothing changed)</span>
+</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="n">result</span><span class="o">.</span><span class="n">strategy</span><span class="w">  </span><span class="c1"># =&gt; :truncate — the strategy that actually ran</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STRATEGIES</code></td>
+<td><code>[:compress, :truncate, :summarize]</code></td>
+</tr>
+<tr>
+<td><code>call(messages, strategy: :compress, **options)</code></td>
+<td>Dispatch to the named strategy; returns a <code>Result</code></td>
+</tr>
+<tr>
+<td><code>compress(messages, recent_turns: 3, keep_threshold: 0.6, drop_threshold: 0.2, summarizer: nil)</code></td>
+<td><a href="#robotlabhistorycompressor"><code>HistoryCompressor</code></a></td>
+</tr>
+<tr>
+<td><code>truncate(messages, max_messages: nil, max_tokens: nil, keep_turns: 0)</code></td>
+<td><a href="#robotlabtruncator"><code>Truncator</code></a></td>
+</tr>
+<tr>
+<td><code>summarize(messages, keep_turns: 3, summarizer: nil, min_messages: 2)</code></td>
+<td><a href="#robotlabhistorysummarizer"><code>HistorySummarizer</code></a>; with no summarizer, logs a warning and truncates to <code>keep_turns * 2</code> messages (<code>result.strategy</code> is then <code>:truncate</code>)</td>
+</tr>
+<tr>
+<td><code>normalize_strategy(strategy)</code></td>
+<td>Symbol for a Symbol/String strategy; <code>ArgumentError</code> for anything else</td>
+</tr>
+</tbody>
+</table>
+<p><code>Result</code> is <code>Data.define(:messages, :strategy)</code>.</p>
+<hr />
+<h2 id="robotlabtruncator">RobotLab::Truncator<a class="headerlink" href="#robotlabtruncator" title="Permanent link">&para;</a></h2>
+<p>The <code>:truncate</code> strategy: keep the newest messages, drop the rest. No scoring,
+no summarizing, no optional dependency.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Truncator</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">messages</span><span class="p">:,</span><span class="w"> </span><span class="ss">max_messages</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">keep_turns</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">call</span><span class="w">  </span><span class="c1"># =&gt; Array</span>
+</span></code></pre></div>
+<ul>
+<li>At least one limit is required; each must be a non-negative Integer
+  (<code>ArgumentError</code> otherwise). With both, the stricter wins.</li>
+<li><code>max_messages</code> counts non-pinned messages only.</li>
+<li><code>max_tokens</code> budgets the whole result (pinned included) using
+  <code>HistoryMessages.estimate_tokens</code>. When pinned messages alone exceed it, the
+  result is the pinned messages plus the <code>keep_turns</code> turns — still over
+  budget, nothing raised.</li>
+<li><code>keep_turns</code> is a floor under both limits: that many of the newest turns are
+  always kept.</li>
+<li>The kept messages are a contiguous run from the end, trimmed to start on a
+  user message; a run with no user message is kept as is.</li>
+<li>Pinned messages always survive in their original positions. The input array
+  is not mutated, and is returned itself when nothing is dropped.</li>
+</ul>
+<hr />
+<h2 id="robotlabhistorysummarizer">RobotLab::HistorySummarizer<a class="headerlink" href="#robotlabhistorysummarizer" title="Permanent link">&para;</a></h2>
+<p>The <code>:summarize</code> strategy: replace everything older than the last <code>keep_turns</code>
+turns with one summary message. No optional dependency.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">HistorySummarizer</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">messages</span><span class="p">:,</span><span class="w"> </span><span class="ss">summarizer</span><span class="p">:,</span><span class="w"> </span><span class="ss">keep_turns</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="ss">min_messages</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">call</span><span class="w">  </span><span class="c1"># =&gt; Array</span>
+</span></code></pre></div>
+<ul>
+<li><code>summarizer</code> must respond to <code>call</code>; <code>keep_turns</code> and <code>min_messages</code> must be
+  non-negative Integers (<code>ArgumentError</code> otherwise). The fall-back for a missing summarizer
+  lives in <code>HistoryShrinker.summarize</code>, not here.</li>
+<li>A turn starts at a user message. Non-pinned messages before the last
+  <code>keep_turns</code> turns are rendered one per line as <code>User: …</code> / <code>Assistant: …</code>
+  and passed to <code>summarizer</code>. Attachments are named in the transcript
+  (<code>[attachments: plan.txt]</code>); the files themselves are not kept.</li>
+<li>The summary is a <code>HistoryCompressor::SUMMARY_STRUCT</code> with role <code>:assistant</code>,
+  placed where the last summarized message was — directly before the kept turns.</li>
+<li>Returns the input unchanged, without calling the summarizer, when fewer than
+  <code>min_messages</code> messages are old enough. Returns it unchanged with a logged warning when
+  the summary is <code>nil</code> or blank. A summarizer exception propagates.</li>
+</ul>
+<hr />
+<h2 id="robotlabhistorymessages">RobotLab::HistoryMessages<a class="headerlink" href="#robotlabhistorymessages" title="Permanent link">&para;</a></h2>
+<p>Message classification and sizing shared by <code>HistoryCompressor</code>, <code>Truncator</code>,
+<code>HistorySummarizer</code> and <code>CompactionPlan</code>. Module functions; <code>include</code> it to get
+them as private instance helpers. Messages are duck-typed on <code>role</code>, <code>content</code>
+and (optionally) <code>tool_calls</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pinned_message?(msg)</code></td>
+<td><code>Boolean</code></td>
+<td>True for system messages, <code>:tool</code> / <code>:tool_result</code> messages, assistant messages with tool calls, and assistant messages with nil or blank text. Pinned messages are never removed, summarized or moved</td>
+</tr>
+<tr>
+<td><code>extract_text(msg)</code></td>
+<td><code>String</code>, <code>nil</code></td>
+<td>String content, or the joined <code>text</code> parts of an Array content</td>
+</tr>
+<tr>
+<td><code>attachment_note(msg)</code></td>
+<td><code>String</code>, <code>nil</code></td>
+<td><code>"[attachments: plan.txt]"</code>-style note for the summarizer's transcript; <code>nil</code> when there are none</td>
+</tr>
+<tr>
+<td><code>message_chars(msg)</code></td>
+<td><code>Integer</code></td>
+<td><code>content.to_s.length</code></td>
+</tr>
+<tr>
+<td><code>estimate_tokens(messages)</code></td>
+<td><code>Integer</code></td>
+<td>Total characters / <code>CHARS_PER_TOKEN</code> (4) — the one token estimate used by truncation and every auto-compaction trigger</td>
+</tr>
+<tr>
+<td><code>unpinned_indices(messages)</code></td>
+<td><code>Array&lt;Integer&gt;</code></td>
+<td>Indices a strategy may drop or summarize</td>
+</tr>
+<tr>
+<td><code>non_negative_integer!(name, value)</code></td>
+<td><code>Integer</code></td>
+<td>Validation helper; raises <code>ArgumentError</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="robotlabcompactionplan">RobotLab::CompactionPlan<a class="headerlink" href="#robotlabcompactionplan" title="Permanent link">&para;</a></h2>
+<p>The decision <code>Robot#run</code> makes before each LLM call: does auto-compaction fire,
+why, and with which strategy and options. Pure — it reads a <code>RunConfig</code> and a
+message array.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">CompactionPlan</span><span class="o">.</span><span class="n">for</span><span class="p">(</span>
+</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="w">  </span><span class="ss">config</span><span class="p">:</span><span class="w">         </span><span class="n">run_config</span><span class="p">,</span>
+</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w">  </span><span class="ss">messages</span><span class="p">:</span><span class="w">       </span><span class="n">robot</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">messages</span><span class="p">,</span>
+</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="w">  </span><span class="ss">context_window</span><span class="p">:</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">200_000</span><span class="w"> </span><span class="p">}</span><span class="w">      </span><span class="c1"># only called when :context_window is armed</span>
+</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="p">)</span>
+</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="n">plan</span><span class="w">            </span><span class="c1"># =&gt; nil when nothing fires</span>
+</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a><span class="n">plan</span><span class="o">.</span><span class="n">trigger</span><span class="w">    </span><span class="c1"># =&gt; :messages, :tokens, :context_window or :custom</span>
+</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a><span class="n">plan</span><span class="o">.</span><span class="n">strategy</span><span class="w">   </span><span class="c1"># =&gt; :compress, :truncate, :summarize or :custom</span>
+</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a><span class="n">plan</span><span class="o">.</span><span class="n">options</span><span class="w">    </span><span class="c1"># =&gt; Hash for the strategy</span>
+</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a><span class="n">plan</span><span class="o">.</span><span class="n">custom?</span><span class="w">    </span><span class="c1"># =&gt; true when auto_compact is a Proc (run it with plan.call_custom(robot))</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FIELDS</code></td>
+<td>The six <code>RunConfig</code> fields it reads: <code>auto_compact</code>, <code>compact_threshold</code>, <code>compact_at_messages</code>, <code>compact_at_tokens</code>, <code>compact_strategy</code>, <code>compact_options</code></td>
+</tr>
+<tr>
+<td><code>DEFAULT_THRESHOLD</code> / <code>DEFAULT_STRATEGY</code> / <code>DEFAULT_CONTEXT_WINDOW</code></td>
+<td><code>0.80</code> / <code>:compress</code> / <code>200_000</code></td>
+</tr>
+<tr>
+<td><code>TRUNCATE_KEEP_TURNS</code></td>
+<td><code>1</code> — <code>keep_turns</code> for <code>:truncate</code> unless <code>compact_options</code> sets it</td>
+</tr>
+<tr>
+<td><code>PINNED_OVER_LIMIT_BATCH</code></td>
+<td><code>6</code> — <code>min_messages</code> for <code>:summarize</code> when pinned messages alone exceed the limit that fired, unless <code>compact_options</code> sets it</td>
+</tr>
+<tr>
+<td><code>CompactionPlan.normalize(field, value)</code></td>
+<td>Coercion and validation <code>RunConfig</code> applies when one of those fields is set (strings to symbols, string keys to symbol keys, positive-Integer checks)</td>
+</tr>
+</tbody>
+</table>
+<p>The enabling and precedence rules are in the
+<a href="../../guides/observability/#how-the-triggers-combine">guide</a>.</p>
 <hr />
 <h2 id="robotlabtextanalysis">RobotLab::TextAnalysis<a class="headerlink" href="#robotlabtextanalysis" title="Permanent link">&para;</a></h2>
 <p>The shared TF/TF-IDF primitives that <code>Convergence</code>, <code>HistoryCompressor</code>,
@@ -4738,18 +5058,18 @@ the gem is already loaded.</p>
 <p>The promise returned by <code>robot.delegate(to:, task:, async: true)</code>. See
 <a href="../core/robot/#delegate">Robot: delegate</a>.</p>
 <h3 id="attributes">Attributes<a class="headerlink" href="#attributes" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="n">future</span><span class="o">.</span><span class="n">robot_name</span><span class="w">    </span><span class="c1"># =&gt; "analyst"  — the delegatee</span>
-</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="n">future</span><span class="o">.</span><span class="n">delegated_by</span><span class="w">  </span><span class="c1"># =&gt; "manager"  — the delegator</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">future</span><span class="o">.</span><span class="n">robot_name</span><span class="w">    </span><span class="c1"># =&gt; "analyst"  — the delegatee</span>
+</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="n">future</span><span class="o">.</span><span class="n">delegated_by</span><span class="w">  </span><span class="c1"># =&gt; "manager"  — the delegator</span>
 </span></code></pre></div>
 <h3 id="resolved">resolved?<a class="headerlink" href="#resolved" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">future</span><span class="o">.</span><span class="n">resolved?</span><span class="w">  </span><span class="c1"># =&gt; Boolean</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">future</span><span class="o">.</span><span class="n">resolved?</span><span class="w">  </span><span class="c1"># =&gt; Boolean</span>
 </span></code></pre></div>
 <p><code>true</code> once the task finished, <strong>whether it succeeded or raised</strong>. Use it to poll
 without blocking.</p>
 <h3 id="value-wait">value / wait<a class="headerlink" href="#value-wait" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="o">.</span><span class="n">value</span><span class="w">               </span><span class="c1"># blocks indefinitely</span>
-</span><span id="__span-29-2"><a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="ss">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">)</span><span class="w">  </span><span class="c1"># blocks up to 30s</span>
-</span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="o">.</span><span class="n">wait</span><span class="w">                </span><span class="c1"># alias for value</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="o">.</span><span class="n">value</span><span class="w">               </span><span class="c1"># blocks indefinitely</span>
+</span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="ss">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">)</span><span class="w">  </span><span class="c1"># blocks up to 30s</span>
+</span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">future</span><span class="o">.</span><span class="n">wait</span><span class="w">                </span><span class="c1"># alias for value</span>
 </span></code></pre></div>
 <p>Returns the delegatee's <code>RobotResult</code>, with <code>duration</code> and <code>delegated_by</code> already
 set by <code>delegate</code>.</p>
@@ -4758,8 +5078,8 @@ timed out after Ns"</code>) when <code>timeout:</code> expires, and <strong>re-r
 delegated task raised. The error is re-raised on every subsequent <code>value</code> call —
 the future stays in its failed state.</p>
 <h3 id="resolve-reject">resolve! / reject!<a class="headerlink" href="#resolve-reject" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">future</span><span class="o">.</span><span class="n">resolve!</span><span class="p">(</span><span class="n">robot_result</span><span class="p">)</span>
-</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="n">future</span><span class="o">.</span><span class="n">reject!</span><span class="p">(</span><span class="n">exception</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="n">future</span><span class="o">.</span><span class="n">resolve!</span><span class="p">(</span><span class="n">robot_result</span><span class="p">)</span>
+</span><span id="__span-34-2"><a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="n">future</span><span class="o">.</span><span class="n">reject!</span><span class="p">(</span><span class="n">exception</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Called by <code>Robot#delegate</code> from the worker thread to settle the future; both
 broadcast to every blocked <code>value</code>. You would only call these when building a
@@ -4769,9 +5089,9 @@ outcome.</p>
 <h2 id="robotlabrobotmessage">RobotLab::RobotMessage<a class="headerlink" href="#robotlabrobotmessage" title="Permanent link">&para;</a></h2>
 <p>Immutable <code>Data</code> envelope for TypedBus inter-robot messaging.</p>
 <h3 id="build">build<a class="headerlink" href="#build" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotMessage</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice"</span><span class="p">,</span><span class="w"> </span><span class="ss">content</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hello"</span><span class="p">)</span>
-</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="n">reply</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotMessage</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s2">"bob"</span><span class="p">,</span><span class="w"> </span><span class="ss">content</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hi"</span><span class="p">,</span>
-</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="w">                                     </span><span class="ss">in_reply_to</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice:1"</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotMessage</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice"</span><span class="p">,</span><span class="w"> </span><span class="ss">content</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hello"</span><span class="p">)</span>
+</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="n">reply</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotMessage</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="s2">"bob"</span><span class="p">,</span><span class="w"> </span><span class="ss">content</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hi"</span><span class="p">,</span>
+</span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a><span class="w">                                     </span><span class="ss">in_reply_to</span><span class="p">:</span><span class="w"> </span><span class="s2">"alice:1"</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Prefer <code>build</code> over <code>new</code> — it defaults <code>in_reply_to</code> to <code>nil</code>, which
 <code>Data.define</code> does not do for you.</p>
@@ -4807,8 +5127,8 @@ outcome.</p>
 </tbody>
 </table>
 <h3 id="key-reply">key / reply?<a class="headerlink" href="#key-reply" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">msg</span><span class="o">.</span><span class="n">key</span><span class="w">      </span><span class="c1"># =&gt; "alice:1"  — "#{from}:#{id}"</span>
-</span><span id="__span-32-2"><a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="n">msg</span><span class="o">.</span><span class="n">reply?</span><span class="w">   </span><span class="c1"># =&gt; !in_reply_to.nil?</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="n">msg</span><span class="o">.</span><span class="n">key</span><span class="w">      </span><span class="c1"># =&gt; "alice:1"  — "#{from}:#{id}"</span>
+</span><span id="__span-36-2"><a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a><span class="n">msg</span><span class="o">.</span><span class="n">reply?</span><span class="w">   </span><span class="c1"># =&gt; !in_reply_to.nil?</span>
 </span></code></pre></div>
 <p><code>key</code> is the composite identity used for reply correlation: pass it as
 <code>in_reply_to:</code> when answering, and the sender's <code>outbox[key]</code> entry flips to
@@ -4827,11 +5147,11 @@ per-robot queue. Deliveries make no progress on their own while the calling
 fiber is parked.</p>
 </div>
 <h3 id="queue_capacity">QUEUE_CAPACITY<a class="headerlink" href="#queue_capacity" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">BusPoller</span><span class="o">::</span><span class="no">QUEUE_CAPACITY</span><span class="w">  </span><span class="c1"># =&gt; 512</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">BusPoller</span><span class="o">::</span><span class="no">QUEUE_CAPACITY</span><span class="w">  </span><span class="c1"># =&gt; 512</span>
 </span></code></pre></div>
 <p>Capacity of each robot's <code>RactorQueue</code> of pending deliveries.</p>
 <h3 id="enqueue">enqueue<a class="headerlink" href="#enqueue" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="n">poller</span><span class="o">.</span><span class="n">enqueue</span><span class="p">(</span><span class="ss">robot</span><span class="p">:,</span><span class="w"> </span><span class="ss">delivery</span><span class="p">:,</span><span class="w"> </span><span class="ss">group</span><span class="p">:</span><span class="w"> </span><span class="ss">:default</span><span class="p">)</span><span class="w">  </span><span class="c1"># =&gt; void</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-38-1"><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="n">poller</span><span class="o">.</span><span class="n">enqueue</span><span class="p">(</span><span class="ss">robot</span><span class="p">:,</span><span class="w"> </span><span class="ss">delivery</span><span class="p">:,</span><span class="w"> </span><span class="ss">group</span><span class="p">:</span><span class="w"> </span><span class="ss">:default</span><span class="p">)</span><span class="w">  </span><span class="c1"># =&gt; void</span>
 </span></code></pre></div>
 <p>If the robot is idle, marks it busy and processes the delivery immediately, then
 drains anything that queued up behind it. If the robot is already processing, the
@@ -4840,16 +5160,16 @@ delivery is pushed onto its queue instead.</p>
 releases the robot's busy flag and is logged at <code>warn</code> rather than propagating to
 the publisher.</p>
 <h3 id="add_group-groups">add_group / groups<a class="headerlink" href="#add_group-groups" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="n">poller</span><span class="o">.</span><span class="n">add_group</span><span class="p">(</span><span class="ss">:slow</span><span class="p">)</span><span class="w">  </span><span class="c1"># idempotent</span>
-</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="n">poller</span><span class="o">.</span><span class="n">groups</span><span class="w">            </span><span class="c1"># =&gt; [:default, :slow]</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-39-1"><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="n">poller</span><span class="o">.</span><span class="n">add_group</span><span class="p">(</span><span class="ss">:slow</span><span class="p">)</span><span class="w">  </span><span class="c1"># idempotent</span>
+</span><span id="__span-39-2"><a id="__codelineno-39-2" name="__codelineno-39-2" href="#__codelineno-39-2"></a><span class="n">poller</span><span class="o">.</span><span class="n">groups</span><span class="w">            </span><span class="c1"># =&gt; [:default, :slow]</span>
 </span></code></pre></div>
 <p>Poller groups are <strong>informational labels only</strong> — they create no separate queues
 or threads. <code>Network#task</code>'s <code>poller_group:</code> registers the name here so slow
 robots are identifiable in logs and monitoring.</p>
 <h3 id="start-stop-running">start / stop / running?<a class="headerlink" href="#start-stop-running" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="n">poller</span><span class="o">.</span><span class="n">start</span><span class="w">     </span><span class="c1"># =&gt; self  (no-op)</span>
-</span><span id="__span-36-2"><a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a><span class="n">poller</span><span class="o">.</span><span class="n">stop</span><span class="w">      </span><span class="c1"># =&gt; self  (no-op; accepts and ignores any args)</span>
-</span><span id="__span-36-3"><a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a><span class="n">poller</span><span class="o">.</span><span class="n">running?</span><span class="w">  </span><span class="c1"># =&gt; true  (always)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-40-1"><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="n">poller</span><span class="o">.</span><span class="n">start</span><span class="w">     </span><span class="c1"># =&gt; self  (no-op)</span>
+</span><span id="__span-40-2"><a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a><span class="n">poller</span><span class="o">.</span><span class="n">stop</span><span class="w">      </span><span class="c1"># =&gt; self  (no-op; accepts and ignores any args)</span>
+</span><span id="__span-40-3"><a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a><span class="n">poller</span><span class="o">.</span><span class="n">running?</span><span class="w">  </span><span class="c1"># =&gt; true  (always)</span>
 </span></code></pre></div>
 <p>Retained for API symmetry with the earlier threaded design.</p>
 <hr />
@@ -4904,22 +5224,22 @@ what a robot is doing, complementing the persistent record kept by
 <code>robot_lab-audit</code>. See
 <a href="../../guides/observability/#live-narration-robotlabnarrator">Live Narration</a>.</p>
 <h3 id="enable">enable!<a class="headerlink" href="#enable" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">enable!</span><span class="w">                  </span><span class="c1"># narrate to $stderr</span>
-</span><span id="__span-37-2"><a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">enable!</span><span class="p">(</span><span class="ss">output</span><span class="p">:</span><span class="w"> </span><span class="vg">$stdout</span><span class="p">)</span>
-</span><span id="__span-37-3"><a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a><span class="c1"># =&gt; the Narrator class, so it chains</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-41-1"><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">enable!</span><span class="w">                  </span><span class="c1"># narrate to $stderr</span>
+</span><span id="__span-41-2"><a id="__codelineno-41-2" name="__codelineno-41-2" href="#__codelineno-41-2"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">enable!</span><span class="p">(</span><span class="ss">output</span><span class="p">:</span><span class="w"> </span><span class="vg">$stdout</span><span class="p">)</span>
+</span><span id="__span-41-3"><a id="__codelineno-41-3" name="__codelineno-41-3" href="#__codelineno-41-3"></a><span class="c1"># =&gt; the Narrator class, so it chains</span>
 </span></code></pre></div>
 <p>Sets the output and registers the narrator <strong>globally</strong> via <code>RobotLab.on(self)</code>.
 For finer scope, skip <code>enable!</code> and register it like any other hook:
 <code>robot.on(RobotLab::Narrator)</code> or <code>network.on(RobotLab::Narrator)</code> — but set
 <code>Narrator.output</code> yourself first if you do not want <code>$stderr</code>.</p>
 <h3 id="output-output">output / output=<a class="headerlink" href="#output-output" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-38-1"><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="vg">$stdout</span>
-</span><span id="__span-38-2"><a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">output</span><span class="w">  </span><span class="c1"># =&gt; IO, defaulting to $stderr</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-42-1"><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="vg">$stdout</span>
+</span><span id="__span-42-2"><a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">.</span><span class="n">output</span><span class="w">  </span><span class="c1"># =&gt; IO, defaulting to $stderr</span>
 </span></code></pre></div>
 <p>Narration is written with <code>IO#puts</code>, not <code>Kernel#warn</code> — <code>warn</code> is silenced when
 <code>$VERBOSE</code> is <code>nil</code>, which is common under <code>bundle exec</code>.</p>
 <h3 id="max">MAX<a class="headerlink" href="#max" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-39-1"><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">::</span><span class="no">MAX</span><span class="w">  </span><span class="c1"># =&gt; 80</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-43-1"><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Narrator</span><span class="o">::</span><span class="no">MAX</span><span class="w">  </span><span class="c1"># =&gt; 80</span>
 </span></code></pre></div>
 <p>Characters before a narrated line is clipped with an ellipsis.</p>
 <h3 id="hook-methods">Hook methods<a class="headerlink" href="#hook-methods" title="Permanent link">&para;</a></h3>
@@ -4988,8 +5308,8 @@ file locations, and precedence rules, see
 </tr>
 </tbody>
 </table>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-40-1"><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="no">RobotLab</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">c</span><span class="o">|</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">ruby_llm</span><span class="o">.</span><span class="n">request_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-40-2"><a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a><span class="no">RobotLab</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">apply_ruby_llm_config!</span><span class="w">   </span><span class="c1"># &lt;- otherwise RubyLLM keeps the old value</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-44-1"><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="no">RobotLab</span><span class="o">.</span><span class="n">configure</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">|</span><span class="n">c</span><span class="o">|</span><span class="w"> </span><span class="n">c</span><span class="o">.</span><span class="n">ruby_llm</span><span class="o">.</span><span class="n">request_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-44-2"><a id="__codelineno-44-2" name="__codelineno-44-2" href="#__codelineno-44-2"></a><span class="no">RobotLab</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">apply_ruby_llm_config!</span><span class="w">   </span><span class="c1"># &lt;- otherwise RubyLLM keeps the old value</span>
 </span></code></pre></div>
 <p>API keys fall back to the standard provider environment variables
 (<code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code>, <code>AWS_ACCESS_KEY_ID</code>, …) when the
@@ -5001,13 +5321,13 @@ optional for credentials.</p>
 so a robot with many servers connects only what it needs. Activated with
 <code>mcp_discovery: true</code> — see <a href="../../guides/mcp-integration/">MCP Integration</a>.</p>
 <h3 id="default_threshold">DEFAULT_THRESHOLD<a class="headerlink" href="#default_threshold" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-41-1"><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">MCP</span><span class="o">::</span><span class="no">ServerDiscovery</span><span class="o">::</span><span class="no">DEFAULT_THRESHOLD</span><span class="w">  </span><span class="c1"># =&gt; 0.05</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-45-1"><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">MCP</span><span class="o">::</span><span class="no">ServerDiscovery</span><span class="o">::</span><span class="no">DEFAULT_THRESHOLD</span><span class="w">  </span><span class="c1"># =&gt; 0.05</span>
 </span></code></pre></div>
 <p>Deliberately low: server descriptions are a sentence long, so cosine scores are
 small even for a clearly on-topic query.</p>
 <h3 id="select">select<a class="headerlink" href="#select" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-42-1"><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">MCP</span><span class="o">::</span><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="n">servers</span><span class="p">,</span><span class="w"> </span><span class="ss">threshold</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mo">05</span><span class="p">)</span>
-</span><span id="__span-42-2"><a id="__codelineno-42-2" name="__codelineno-42-2" href="#__codelineno-42-2"></a><span class="c1"># =&gt; Array&lt;Hash, RubyLLM::MCP, Class&gt;</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-46-1"><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">MCP</span><span class="o">::</span><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="ss">from</span><span class="p">:</span><span class="w"> </span><span class="n">servers</span><span class="p">,</span><span class="w"> </span><span class="ss">threshold</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="o">.</span><span class="mo">05</span><span class="p">)</span>
+</span><span id="__span-46-2"><a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a><span class="c1"># =&gt; Array&lt;Hash, RubyLLM::MCP, Class&gt;</span>
 </span></code></pre></div>
 <p>Runs on <strong>every</strong> robot run that selects servers (not only the first), before
 the selected servers are registered and connected.</p>
@@ -5017,10 +5337,10 @@ make a confident call: an empty list, a blank query, no server carrying a
 not being installed (<code>DependencyError</code> is rescued, not propagated). Discovery can
 therefore only ever <em>narrow</em> a run, never break one.</p>
 <h3 id="score-topic_text-description_for-any_descriptions">score / topic_text / description_for / any_descriptions?<a class="headerlink" href="#score-topic_text-description_for-any_descriptions" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-43-1"><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="n">server</span><span class="p">)</span><span class="w">      </span><span class="c1"># =&gt; Float — tf cosine vs. topic_text</span>
-</span><span id="__span-43-2"><a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">topic_text</span><span class="p">(</span><span class="n">server</span><span class="p">)</span><span class="w">        </span><span class="c1"># =&gt; "github GitHub repos, issues, ..."</span>
-</span><span id="__span-43-3"><a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">description_for</span><span class="p">(</span><span class="n">server</span><span class="p">)</span><span class="w">   </span><span class="c1"># =&gt; String ("" when absent)</span>
-</span><span id="__span-43-4"><a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">any_descriptions?</span><span class="p">(</span><span class="n">servers</span><span class="p">)</span><span class="w"> </span><span class="c1"># =&gt; Boolean</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-47-1"><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="n">server</span><span class="p">)</span><span class="w">      </span><span class="c1"># =&gt; Float — tf cosine vs. topic_text</span>
+</span><span id="__span-47-2"><a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">topic_text</span><span class="p">(</span><span class="n">server</span><span class="p">)</span><span class="w">        </span><span class="c1"># =&gt; "github GitHub repos, issues, ..."</span>
+</span><span id="__span-47-3"><a id="__codelineno-47-3" name="__codelineno-47-3" href="#__codelineno-47-3"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">description_for</span><span class="p">(</span><span class="n">server</span><span class="p">)</span><span class="w">   </span><span class="c1"># =&gt; String ("" when absent)</span>
+</span><span id="__span-47-4"><a id="__codelineno-47-4" name="__codelineno-47-4" href="#__codelineno-47-4"></a><span class="no">ServerDiscovery</span><span class="o">.</span><span class="n">any_descriptions?</span><span class="p">(</span><span class="n">servers</span><span class="p">)</span><span class="w"> </span><span class="c1"># =&gt; Boolean</span>
 </span></code></pre></div>
 <p>All four accept a config <code>Hash</code> (<code>server[:name]</code>/<code>server["name"]</code>,
 <code>server[:description]</code>), a <code>RubyLLM::MCP</code> instance, or a <code>RubyLLM::MCP</code>

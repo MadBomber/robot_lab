@@ -2925,8 +2925,8 @@ Build-time <code>:inherit</code> cuts both ways. For a <strong>standalone</stron
 against the global <code>:none</code> and yields nothing, so leave <code>tools:</code>/<code>mcp:</code> unset
 in the constructor and opt in on the run. Inside a <strong>network</strong> whose <code>config:</code>
 supplies <code>tools:</code>/<code>mcp:</code>, build-time <code>:inherit</code> is exactly how a robot opts
-into that list. A network-level <code>config:</code> propagates <em>only</em> <code>mcp</code> and <code>tools</code>;
-LLM fields and callbacks are never inherited from the network.</p>
+into that list. A network-level <code>config:</code> propagates <em>only</em> <code>mcp</code> and <code>tools</code> (and the
+auto-compaction fields); LLM fields and callbacks are never inherited from the network.</p>
 </blockquote>
 <h2 id="remote-servers">Remote servers<a class="headerlink" href="#remote-servers" title="Permanent link">&para;</a></h2>
 <p>Streamable HTTP is the other transport ruby_llm provides. <code>https</code> is required

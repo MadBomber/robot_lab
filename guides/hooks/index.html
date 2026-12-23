@@ -3875,7 +3875,7 @@ nested within it, never between two <code>llm_generation</code> cycles. If you n
 per-API-call instrumentation, <code>:tool_call</code> hooks are the only per-round signal
 the hook system exposes.</p>
 </blockquote>
-<p>Compaction hooks fire at most once per <code>run</code> — they live inside the same single <code>llm_generation</code> block — and only when the compaction threshold is actually exceeded (or a custom <code>Proc</code> strategy is configured). They do not fire on every <code>run</code> invocation.</p>
+<p>Compaction hooks fire at most once per <code>run</code> — they live inside the same single <code>llm_generation</code> block — and only when an auto-compaction trigger actually fires (a message, token or context-window threshold, or a custom <code>Proc</code>). They do not fire on every <code>run</code> invocation.</p>
 <p>The <code>:learn</code> family fires synchronously inside <code>robot.learn(text)</code>, once per call. Hooks do not fire when <code>text</code> is blank.</p>
 <hr />
 <h2 id="handler-classes">Handler Classes<a class="headerlink" href="#handler-classes" title="Permanent link">&para;</a></h2>
@@ -4151,8 +4151,8 @@ learning entirely. <code>around_tool_call</code> is different again; see below.<
 </span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="k">end</span>
 </span></code></pre></div>
 <h3 id="on_compaction-replacing-the-core-strategy"><code>on_compaction</code> — Replacing the Core Strategy<a class="headerlink" href="#on_compaction-replacing-the-core-strategy" title="Permanent link">&para;</a></h3>
-<p><code>on_compaction</code> is a point hook inside the <code>around_compaction</code> block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the built-in <code>HistoryCompressor</code>.</p>
-<p>To replace the core algorithm, assign <code>ctx.compacted_messages</code> in an <code>on_compaction</code> handler. Once assigned, <code>ctx.handled?</code> returns <code>true</code> and the core skips <code>compress_history</code>, using the handler's message array instead:</p>
+<p><code>on_compaction</code> is a point hook inside the <code>around_compaction</code> block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the configured strategy (<code>compact_strategy</code>: <code>:compress</code>, <code>:truncate</code> or <code>:summarize</code>).</p>
+<p>To replace the core algorithm, assign <code>ctx.compacted_messages</code> in an <code>on_compaction</code> handler. Once assigned, <code>ctx.handled?</code> returns <code>true</code> and the core skips its own strategy, using the handler's message array instead:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">SemanticCompressor</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">Hook</span>
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nb">self</span><span class="o">.</span><span class="n">namespace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:semantic_compressor</span>
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
@@ -4458,12 +4458,17 @@ themselves before assigning.</p>
 <tr>
 <td><code>config</code></td>
 <td>RunConfig</td>
-<td>The robot's active configuration</td>
+<td>The effective configuration: the robot's own, merged over any network/task defaults</td>
+</tr>
+<tr>
+<td><code>trigger</code></td>
+<td>Symbol</td>
+<td>Why compaction fired: <code>:messages</code> (<code>compact_at_messages</code>), <code>:tokens</code> (<code>compact_at_tokens</code>), <code>:context_window</code>, or <code>:custom</code> for an <code>auto_compact</code> Proc</td>
 </tr>
 <tr>
 <td><code>strategy</code></td>
 <td>Symbol</td>
-<td><code>:context_window</code> when triggered by the threshold check; <code>:custom</code> when triggered by a <code>Proc</code></td>
+<td>The strategy that runs: <code>:compress</code>, <code>:truncate</code>, <code>:summarize</code>, or <code>:custom</code> for a Proc. In <code>after_compaction</code> it is the strategy that <strong>actually ran</strong> — <code>:truncate</code> when <code>:summarize</code> fell back for want of a summarizer</td>
 </tr>
 <tr>
 <td><code>compacted_messages</code></td>
@@ -4473,7 +4478,7 @@ themselves before assigning.</p>
 <tr>
 <td><code>error</code></td>
 <td>Exception|nil</td>
-<td>Set if compaction raises</td>
+<td>Set if compaction raises, and also when a built-in strategy failed and was skipped (the run continues; <code>compacted_messages</code> then equals <code>messages_before</code>)</td>
 </tr>
 <tr>
 <td><code>metadata</code></td>
@@ -4483,7 +4488,7 @@ themselves before assigning.</p>
 </tbody>
 </table>
 <h4 id="ctxhandled"><code>ctx.handled?</code><a class="headerlink" href="#ctxhandled" title="Permanent link">&para;</a></h4>
-<p>Returns <code>true</code> once <code>ctx.compacted_messages</code> has been assigned. The core compaction algorithm checks <code>handled?</code> after <code>on_compaction</code> fires — if <code>true</code>, it skips <code>compress_history</code> and calls <code>replace_messages</code> with the handler's result instead. See <a href="#on_compaction-replacing-the-core-strategy">on_compaction</a> below.</p>
+<p>Returns <code>true</code> once <code>ctx.compacted_messages</code> has been assigned. The core compaction algorithm checks <code>handled?</code> after <code>on_compaction</code> fires — if <code>true</code>, it skips the configured strategy and calls <code>replace_messages</code> with the handler's result instead. See <a href="#on_compaction-replacing-the-core-strategy">on_compaction</a> below.</p>
 <h3 id="learnhookcontext">LearnHookContext<a class="headerlink" href="#learnhookcontext" title="Permanent link">&para;</a></h3>
 <p>Passed to <code>:learn</code> hooks (<code>before_learn</code>, <code>around_learn</code>, <code>after_learn</code>, <code>on_learn</code>).</p>
 <table>
@@ -4751,7 +4756,7 @@ themselves before assigning.</p>
 </span><span id="__span-29-10"><a id="__codelineno-29-10" name="__codelineno-29-10" href="#__codelineno-29-10"></a><span class="w">    </span><span class="n">after_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ctx</span><span class="o">.</span><span class="n">compacted_messages</span><span class="o">&amp;.</span><span class="n">size</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">ctx</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">before_count</span>
 </span><span id="__span-29-11"><a id="__codelineno-29-11" name="__codelineno-29-11" href="#__codelineno-29-11"></a><span class="w">    </span><span class="n">elapsed_ms</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="p">((</span><span class="no">Process</span><span class="o">.</span><span class="n">clock_gettime</span><span class="p">(</span><span class="no">Process</span><span class="o">::</span><span class="no">CLOCK_MONOTONIC</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ctx</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">started_at</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
 </span><span id="__span-29-12"><a id="__codelineno-29-12" name="__codelineno-29-12" href="#__codelineno-29-12"></a><span class="w">    </span><span class="n">dropped</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">ctx</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">before_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">after_count</span>
-</span><span id="__span-29-13"><a id="__codelineno-29-13" name="__codelineno-29-13" href="#__codelineno-29-13"></a><span class="w">    </span><span class="vg">$stderr</span><span class="o">.</span><span class="n">puts</span><span class="w"> </span><span class="s2">"[compaction] </span><span class="si">#{</span><span class="n">ctx</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">#{</span><span class="n">ctx</span><span class="o">.</span><span class="n">strategy</span><span class="si">}</span><span class="s2">: "</span><span class="w"> </span><span class="p">\</span>
+</span><span id="__span-29-13"><a id="__codelineno-29-13" name="__codelineno-29-13" href="#__codelineno-29-13"></a><span class="w">    </span><span class="vg">$stderr</span><span class="o">.</span><span class="n">puts</span><span class="w"> </span><span class="s2">"[compaction] </span><span class="si">#{</span><span class="n">ctx</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">#{</span><span class="n">ctx</span><span class="o">.</span><span class="n">trigger</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">#{</span><span class="n">ctx</span><span class="o">.</span><span class="n">strategy</span><span class="si">}</span><span class="s2">: "</span><span class="w"> </span><span class="p">\</span>
 </span><span id="__span-29-14"><a id="__codelineno-29-14" name="__codelineno-29-14" href="#__codelineno-29-14"></a><span class="w">                 </span><span class="s2">"</span><span class="si">#{</span><span class="n">ctx</span><span class="o">.</span><span class="n">local</span><span class="o">.</span><span class="n">before_count</span><span class="si">}</span><span class="s2"> → </span><span class="si">#{</span><span class="n">after_count</span><span class="si">}</span><span class="s2"> messages "</span><span class="w"> </span><span class="p">\</span>
 </span><span id="__span-29-15"><a id="__codelineno-29-15" name="__codelineno-29-15" href="#__codelineno-29-15"></a><span class="w">                 </span><span class="s2">"(-</span><span class="si">#{</span><span class="n">dropped</span><span class="si">}</span><span class="s2">) in </span><span class="si">#{</span><span class="n">elapsed_ms</span><span class="si">}</span><span class="s2">ms"</span>
 </span><span id="__span-29-16"><a id="__codelineno-29-16" name="__codelineno-29-16" href="#__codelineno-29-16"></a><span class="w">  </span><span class="k">end</span>
@@ -4779,7 +4784,7 @@ themselves before assigning.</p>
 </span><span id="__span-30-16"><a id="__codelineno-30-16" name="__codelineno-30-16" href="#__codelineno-30-16"></a><span class="n">robot</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="no">LearningPromotionHook</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="custom-compaction-strategy">Custom Compaction Strategy<a class="headerlink" href="#custom-compaction-strategy" title="Permanent link">&para;</a></h3>
-<p>Replace the built-in term-frequency compressor with a domain-specific algorithm using <code>on_compaction</code>:</p>
+<p>Replace whichever built-in strategy is configured with a domain-specific algorithm using <code>on_compaction</code>:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">SummarizerCompactor</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">Hook</span>
 </span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w">  </span><span class="nb">self</span><span class="o">.</span><span class="n">namespace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">:summarizer_compactor</span>
 </span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>

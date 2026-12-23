@@ -2903,7 +2903,7 @@ what was asked of it. There are four distinct raise sites in core, each with its
 </thead>
 <tbody>
 <tr>
-<td><code>TextAnalysis.require_classifier!</code> — reached from <code>Convergence</code>, <code>HistoryCompressor</code>, <code>Robot#compress_history</code>, <code>Robot#search_history</code></td>
+<td><code>TextAnalysis.require_classifier!</code> — reached from <code>Convergence</code>, <code>HistoryCompressor</code>, <code>Robot#compress_history</code> (and <code>shrink_history(strategy: :compress)</code>), <code>Robot#search_history</code></td>
 <td><code>classifier</code> gem</td>
 <td><code>The 'classifier' gem is required for text analysis features. Add it to your Gemfile: gem 'classifier', '~&gt; 2.3'</code></td>
 </tr>
@@ -2930,8 +2930,9 @@ what was asked of it. There are four distinct raise sites in core, each with its
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nb">warn</span><span class="w"> </span><span class="n">e</span><span class="o">.</span><span class="n">message</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">end</span>
 </span></code></pre></div>
-<p>Two places swallow it rather than propagate: <code>auto_compact: :context_window</code>
-logs the message at <code>:warn</code> and skips compaction, and
+<p>Two places swallow it rather than propagate: auto-compaction running the
+<code>:compress</code> strategy logs the message at <code>:warn</code> and skips compaction (set
+<code>compact_strategy: :truncate</code> to compact without the gem), and
 <code>MCP::ServerDiscovery</code> rescues it and falls back.</p>
 <hr />
 <h2 id="robotlabinferenceerror">RobotLab::InferenceError<a class="headerlink" href="#robotlabinferenceerror" title="Permanent link">&para;</a></h2>
