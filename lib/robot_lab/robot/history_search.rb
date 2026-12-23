@@ -43,7 +43,7 @@ module RobotLab
         results = []
 
         @chat.messages.each_with_index do |msg, idx|
-          text = extract_history_text(msg)
+          text = HistoryMessages.extract_text(msg)
           next if text.nil? || text.strip.length < MIN_SCORE_LENGTH
 
           vec   = TextAnalysis.l2_normalize(text.word_hash)
@@ -54,20 +54,6 @@ module RobotLab
         end
 
         results.sort_by { |r| -r.score }.first(limit)
-      end
-
-      private
-
-      # Extract plain text from a message's content field.
-      #
-      # @param msg [Object] a RubyLLM message-like object
-      # @return [String, nil]
-      def extract_history_text(msg)
-        content = msg.content
-        case content
-        when String then content
-        when Array  then content.filter_map { |p| p[:text] || p["text"] }.join(" ")
-        end
       end
     end
   end

@@ -181,6 +181,7 @@ examples/
   34_agentskills.rb           # AgentSkills.io folder-format skills, matched per run
   35_hooks.rb                 # Hook architecture demo using xyzzy.rb
   36_robot_teams/             # 18 ways to organize a robot team; Delegate tool
+  37_history_shrinking.rb     # shrink_history strategies (truncate, summarize) and auto-compaction triggers
   prompts/                    # Prompt templates (.md with YAML front matter)
 ```
 
@@ -332,7 +333,7 @@ Builds up cross-run observations with `robot.learn(text)`. A code reviewer accum
 
 ### 22 — Context Window Compression
 
-Demonstrates `robot.compress_history()` for reducing token usage in long conversations. Old turns are scored against the recent context using stemmed term-frequency cosine similarity (via the `classifier` gem). High-relevance turns are kept verbatim; irrelevant turns are dropped; medium-relevance turns can optionally be summarized by a second robot. Shows both drop-mode and summarizer-lambda patterns, plus the LLM summarizer integration recipe.
+Demonstrates `robot.compress_history()` (the `:compress` strategy of `shrink_history`; see example 37 for `:truncate` and `:summarize`) for reducing token usage in long conversations. Old turns are scored against the recent context using stemmed term-frequency cosine similarity (via the `classifier` gem). High-relevance turns are kept verbatim; irrelevant turns are dropped; medium-relevance turns can optionally be summarized by a second robot. Shows both drop-mode and summarizer-lambda patterns, plus the LLM summarizer integration recipe.
 
 **Requires:** `gem 'classifier', '~> 2.3'` in your Gemfile (no LLM calls in the demo itself)
 
@@ -478,6 +479,12 @@ bundle exec ruby examples/36_robot_teams/run_all.rb      # all eighteen
 ```
 
 **Requires:** LM Studio
+
+### 37 — History Shrinking
+
+Drives `RobotLab::HistoryShrinker`, the strategy dispatcher behind `robot.shrink_history`, over a synthetic transcript: `:truncate` by `max_messages` and `max_tokens`, the turn-boundary rule, pinned tool call/result pairs surviving every strategy, `:summarize` with a lambda summarizer, and the fallback to `:truncate` when no summarizer is given. The last section prints which auto-compaction trigger `RobotLab::CompactionPlan` fires for a few `RunConfig`s.
+
+**Requires:** nothing extra (no LLM calls, no `classifier` gem)
 
 ### 18 — Rails Integration Demo
 

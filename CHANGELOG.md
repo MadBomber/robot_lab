@@ -8,6 +8,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Robot#shrink_history(strategy: :compress | :truncate | :summarize, **opts)`, one entry
+  point for reducing a robot's conversation history (#21). `:compress` is the default and
+  is what `compress_history` does; `compress_history` is unchanged.
+- `:truncate` strategy (`RobotLab::Truncator`): keeps the newest messages by
+  `max_messages:` (non-pinned messages) and/or `max_tokens:` (estimated as characters / 4
+  over the whole result). Needs no optional gem. The kept window starts on a user message,
+  so no assistant reply is left without its question. `keep_turns:` always keeps that many
+  of the newest turns; it defaults to 0, and to 1 in auto-compaction, so large tool results
+  cannot push the current exchange out of the history.
+- `:summarize` strategy (`RobotLab::HistorySummarizer`): replaces everything older than the
+  last `keep_turns:` turns with one assistant summary message from `summarizer.(text)`.
+  Needs no optional gem. Without a summarizer it falls back to `:truncate` and logs a
+  warning. A blank summary leaves the history unchanged; repeated passes keep a single
+  rolling summary. Attachments of summarized messages are named in the transcript.
+  `min_messages:` sets how many old messages are worth a summarizer call (default 2; 6 in
+  auto-compaction when pinned messages alone exceed the limit).
+- `RobotLab::HistoryShrinker`, the strategy dispatcher on a plain message array, and
+  `RobotLab::HistoryMessages`, the pinned-message rules and token estimate shared by every
+  strategy. System messages, tool results and assistant tool-call messages are never
+  dropped, summarized or moved, so tool call/result pairs stay intact.
+- `RunConfig` fields `compact_at_messages`, `compact_at_tokens`, `compact_strategy` and
+  `compact_options` (#21). A message-count or estimated-token threshold triggers
+  auto-compaction before an LLM call; setting a threshold is enough to enable it, and
+  `auto_compact: :none` switches it off. `compact_strategy` (default `:compress`) picks
+  the strategy and `compact_options` its options; `:truncate` without a target shrinks to
+  half the limit that fired. With `compact_strategy: :truncate`,
+  `auto_compact: :context_window` works without the `classifier` gem.
+  `RobotLab::CompactionPlan` holds the trigger rules.
+- The auto-compaction fields (`auto_compact`, `compact_threshold` and the four above) can
+  be set in template front matter, and a network or task `config:` supplies them as
+  run-time defaults to member robots; the robot's own config wins.
+- `CompactionHookContext#trigger`: why compaction fired (`:messages`, `:tokens`,
+  `:context_window`, or `:custom` for a Proc).
+- `examples/37_history_shrinking.rb`: the strategies and triggers on a synthetic
+  transcript, with no LLM calls.
+
+The `auto_shrink_at_messages`, `auto_shrink_at_tokens`, `auto_shrink_strategy`,
+`auto_shrink_options` and `on_shrink` names proposed in #21 were not adopted. Use
+`compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`, and
+the `:compaction` hooks (`before_compaction` / `after_compaction` / `on_compaction`)
+instead.
+
+### Changed
+
+- `CompactionHookContext#strategy` now names the strategy that ran (`:compress`,
+  `:truncate`, `:summarize`, or `:custom` for a Proc) instead of `:context_window`. A
+  handler that compared it with `:context_window` should read `ctx.trigger`.
+- `auto_compact` and `compact_threshold` set on a network or task `config:` now reach the
+  member robots. They were accepted there before but had no effect at run time.
+- A built-in strategy that fails during auto-compaction (not only a missing `classifier`
+  gem) is logged at `:warn` and skipped, and the error is set on the hook context. An
+  exception from an `auto_compact` Proc still propagates.
+- `auto_compact` given as a String (`"context_window"`, as YAML delivers it) is converted
+  to a Symbol.
+
 ### Security
 
 - `RobotLab::Capabilities` no longer grants network access for a value it does not

@@ -486,4 +486,109 @@ class RobotLab::RunConfigTest < Minitest::Test
     assert_includes RobotLab::RunConfig::NON_SERIALIZABLE_FIELDS, :on_tool_approval
     assert_includes RobotLab::RunConfig::NON_SERIALIZABLE_FIELDS, :on_input_request
   end
+  # --- auto-compaction fields (issue #21) ---
+
+  COMPACT_FIELDS = %i[compact_at_messages compact_at_tokens compact_strategy compact_options].freeze
+
+  def test_compact_fields_are_recognized_infra_fields
+    COMPACT_FIELDS.each do |field|
+      assert_includes RobotLab::RunConfig::INFRA_FIELDS, field
+      assert_includes RobotLab::RunConfig::FIELDS, field
+    end
+  end
+
+  def test_compact_fields_default_to_unset
+    config = RobotLab::RunConfig.new
+    COMPACT_FIELDS.each { |field| assert_nil config.public_send(field) }
+  end
+
+  def test_compact_fields_via_keywords_and_block_dsl
+    config = RobotLab::RunConfig.new(compact_at_tokens: 6_000) do |c|
+      c.compact_at_messages 40
+      c.compact_strategy :truncate
+      c.compact_options(max_messages: 20)
+    end
+
+    assert_equal 6_000, config.compact_at_tokens
+    assert_equal 40, config.compact_at_messages
+    assert_equal :truncate, config.compact_strategy
+    assert_equal({ max_messages: 20 }, config.compact_options)
+  end
+
+  def test_compact_fields_are_normalized_from_strings
+    config = RobotLab::RunConfig.new(auto_compact: "context_window", compact_strategy: "summarize",
+                                     compact_options: { "keep_turns" => 4 })
+
+    assert_equal :context_window, config.auto_compact
+    assert_equal :summarize, config.compact_strategy
+    assert_equal({ keep_turns: 4 }, config.compact_options)
+  end
+
+  def test_compact_fields_reject_invalid_values
+    assert_raises(ArgumentError) { RobotLab::RunConfig.new(compact_strategy: :shred) }
+    assert_raises(ArgumentError) { RobotLab::RunConfig.new(compact_at_messages: 0) }
+    assert_raises(ArgumentError) { RobotLab::RunConfig.new(compact_at_tokens: -1) }
+    assert_raises(ArgumentError) { RobotLab::RunConfig.new(compact_options: "max_messages") }
+  end
+
+  def test_compact_fields_merge_network_default_into_robot_config
+    network = RobotLab::RunConfig.new(compact_at_messages: 40, compact_strategy: :truncate,
+                                      compact_options: { max_messages: 20 })
+    robot   = RobotLab::RunConfig.new(model: "x", compact_at_messages: 10)
+    merged  = network.merge(robot)
+
+    assert_equal 10, merged.compact_at_messages
+    assert_equal :truncate, merged.compact_strategy
+    assert_equal({ max_messages: 20 }, merged.compact_options)
+  end
+
+  def test_robot_can_opt_out_of_a_network_compaction_default
+    network = RobotLab::RunConfig.new(auto_compact: :context_window, compact_at_messages: 40)
+    merged  = network.merge(RobotLab::RunConfig.new(auto_compact: :none))
+
+    assert_equal :none, merged.auto_compact
+  end
+
+  def test_compact_fields_round_trip_through_to_h
+    config = RobotLab::RunConfig.new(compact_at_messages: 40, compact_at_tokens: 6_000,
+                                     compact_strategy: :truncate, compact_options: { max_messages: 20 })
+
+    assert_equal config, RobotLab::RunConfig.new(**config.to_h)
+  end
+
+  def test_compact_fields_round_trip_through_json
+    config = RobotLab::RunConfig.new(compact_at_messages: 40, compact_strategy: :truncate,
+                                     compact_options: { max_messages: 20 })
+    parsed = JSON.parse(JSON.generate(config.to_json_hash), symbolize_names: true)
+
+    assert_equal config, RobotLab::RunConfig.new(**parsed)
+  end
+
+  def test_to_json_hash_drops_callables_inside_compact_options
+    summarizer = ->(text) { text }
+    config = RobotLab::RunConfig.new(compact_strategy: :summarize,
+                                     compact_options: { keep_turns: 4, summarizer: summarizer })
+
+    assert_equal({ keep_turns: 4 }, config.to_json_hash[:compact_options])
+    assert_same summarizer, config.to_h[:compact_options][:summarizer]
+
+    only_callable = RobotLab::RunConfig.new(compact_options: { summarizer: summarizer })
+    refute only_callable.to_json_hash.key?(:compact_options)
+  end
+
+  def test_from_front_matter_extracts_compaction_fields
+    metadata = Struct.new(:auto_compact, :compact_threshold, :compact_at_messages, :compact_at_tokens,
+                          :compact_strategy, :compact_options, keyword_init: true)
+                     .new(auto_compact: "context_window", compact_threshold: 0.7, compact_at_messages: 30,
+                          compact_strategy: "truncate", compact_options: { "max_messages" => 15 })
+
+    config = RobotLab::RunConfig.from_front_matter(metadata)
+
+    assert_equal :context_window, config.auto_compact
+    assert_in_delta 0.7, config.compact_threshold
+    assert_equal 30, config.compact_at_messages
+    assert_equal :truncate, config.compact_strategy
+    assert_equal({ max_messages: 15 }, config.compact_options)
+    refute config.key?(:compact_at_tokens)
+  end
 end

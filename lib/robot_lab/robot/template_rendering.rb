@@ -48,6 +48,7 @@ module RobotLab
         fm_config = RunConfig.from_front_matter(parsed.metadata)
         effective = fm_config.merge(@config)
         effective.apply_to(@chat, provider: @provider, assume_model_exists: !@provider.nil?)
+        adopt_front_matter_compaction(effective)
 
         # Resolve context (could be a Proc)
         resolved_ctx = resolve_context(context, network: nil)
@@ -162,6 +163,7 @@ module RobotLab
 
         effective = accumulated_config.merge(@config)
         effective.apply_to(@chat, provider: @provider, assume_model_exists: !@provider.nil?)
+        adopt_front_matter_compaction(effective)
 
         combined = bodies.join("\n\n")
         @chat.with_instructions(combined) unless combined.empty?

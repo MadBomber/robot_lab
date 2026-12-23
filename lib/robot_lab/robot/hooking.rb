@@ -32,7 +32,8 @@ module RobotLab
               reservation = reserve_budget!
               completed = false
               begin
-                response = invoke_ask(context: context, kwargs: kwargs, hooks: hooks, block: block)
+                response = invoke_ask(context: context, kwargs: kwargs, hooks: hooks, block: block,
+                                      network_config: network_config)
                 result = build_result(response, run_memory)
                 completed = true
               ensure

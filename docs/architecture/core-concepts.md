@@ -376,11 +376,11 @@ Global `Config` is distinct from `RunConfig`, the per-run settings object that f
 - **LLM**: `model`, `temperature`, `top_p`, `top_k`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `stop`
 - **Capabilities** (`TOOL_FIELDS`): `mcp`, `tools`
 - **Callbacks**: `on_tool_call`, `on_tool_result`, `on_content`
-- **Infrastructure** (`INFRA_FIELDS`): `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `max_tools`
+- **Infrastructure** (`INFRA_FIELDS`): `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`, `max_tools`
 
-`TOOL_FIELDS` is exactly `[:mcp, :tools]` — those are the two a network propagates. `max_tools` is an infrastructure field, so it is *not* inherited that way.
+`TOOL_FIELDS` is exactly `[:mcp, :tools]` — those are the two a network propagates through `:inherit`. The auto-compaction fields (`auto_compact`, `compact_*`) are the only others that reach a member robot: it reads them from the network/task config at run time, beneath its own values. `max_tools` is an infrastructure field, so it is *not* inherited that way.
 
-Per robot, template front matter is the **base**, a `config:` RunConfig merges over it, and constructor kwargs always win. A network-level `config:` propagates only `mcp` and `tools` down to member robots (and only when a robot opts in with `:inherit`); LLM fields and callbacks are never inherited from a network. `max_concurrent_robots` is the one field the network itself consumes.
+Per robot, template front matter is the **base**, a `config:` RunConfig merges over it, and constructor kwargs always win. A network-level `config:` propagates only `mcp` and `tools` down to member robots (and only when a robot opts in with `:inherit`), plus the auto-compaction fields as run-time defaults; LLM fields and callbacks are never inherited from a network. Template front matter can also set the auto-compaction fields. `max_concurrent_robots` is the one field the network itself consumes.
 
 ## Configuration Hierarchy
 

@@ -120,7 +120,7 @@ Each robot is backed by a persistent LLM chat, configured with keyword arguments
 
     ---
 
-    Token tracking, `max_tool_rounds` circuit breaker, `doom_loop_threshold` pattern detection, and `auto_compact` context window management keep robots reliable in production.
+    Token tracking, `max_tool_rounds` circuit breaker, `doom_loop_threshold` pattern detection, and `auto_compact` / `shrink_history` context window management keep robots reliable in production.
 
     [:octicons-arrow-right-24: Observability Guide](guides/observability.md)
 
