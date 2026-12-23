@@ -20,7 +20,7 @@
 # Environment is determined by ROBOT_LAB_ENV, RAILS_ENV, or RACK_ENV.
 #
 # Environment variable examples:
-#   ROBOT_LAB_RUBY_LLM__MODEL=qwen/qwen3.8-27b
+#   ROBOT_LAB_RUBY_LLM__MODEL=qwen4-35b-a3b-mlx
 #   ROBOT_LAB_RUBY_LLM__REQUEST_TIMEOUT=180
 #   LMS_API_BASE=http://localhost:1234/v1
 #

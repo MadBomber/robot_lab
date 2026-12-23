@@ -96,7 +96,7 @@ require "ruby_llm/providers/lms"
 
 robot = RobotLab.build(
   name: "local_bot",
-  model: "qwen/qwen3.8-27b",   # complex work; use "openai/gpt-oss-20b" for simple chat
+  model: "qwen4-35b-a3b-mlx",   # complex work; use "openai/gpt-oss-20b" for simple chat
   provider: :lms,
   system_prompt: "You are a helpful assistant."
 )

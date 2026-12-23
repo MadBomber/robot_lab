@@ -39,7 +39,7 @@ module RobotLab
   #   )
   #
   #   lead = RobotLab.build(
-  #     name: "lead", model: "qwen/qwen3.8-27b", provider: "lms",
+  #     name: "lead", model: "qwen4-35b-a3b-mlx", provider: "lms",
   #     system_prompt: "Delegate file inspection to a worker; decide yourself.",
   #     local_tools: [RobotLab::Delegate.new(workers: [scout], max_calls: 6)]
   #   )

@@ -166,7 +166,7 @@ delegate = RobotLab::Delegate.new(workers: [scout], max_calls: 6)
 
 lead = RobotLab.build(
   name: "lead",
-  model: "qwen/qwen3.8-27b", provider: "lms",
+  model: "qwen4-35b-a3b-mlx", provider: "lms",
   system_prompt: "Send file reading to the scout with the delegate tool; decide yourself.",
   local_tools: [delegate]
 )

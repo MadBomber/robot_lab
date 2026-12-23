@@ -38,11 +38,11 @@ require "active_support/log_subscriber"
 # no per-token cost. Start the server and download the models once:
 #
 #   lms server start
-#   lms get qwen/qwen3.8-27b
+#   lms get lmstudio-community/Qwen4-35B-A3B-MLX-4bit
 #   lms get openai/gpt-oss-20b
 #
-# Model choice: qwen/qwen3.8-27b for complex activities (tools, structured
-# output, multi-robot reasoning — it honors tool_choice and schemas), and
+# Model choice: qwen4-35b-a3b-mlx for complex activities (tools, multi-robot
+# reasoning; about 32 GB loaded, Apple Silicon only), and
 # openai/gpt-oss-20b for simpler items (plain chat, streaming).
 #
 # LM Studio models are not in RubyLLM's model registry, so a `provider:` must
@@ -53,9 +53,9 @@ require "active_support/log_subscriber"
 LlmConfig = Data.define(:provider, :model)
 
 LLM = {
-  default: LlmConfig.new(provider: "lms", model: "qwen/qwen3.8-27b"),
+  default: LlmConfig.new(provider: "lms", model: "qwen4-35b-a3b-mlx"),
   small:   LlmConfig.new(provider: "lms", model: "openai/gpt-oss-20b"),
-  large:   LlmConfig.new(provider: "lms", model: "qwen/qwen3.8-27b")
+  large:   LlmConfig.new(provider: "lms", model: "qwen4-35b-a3b-mlx")
 }.freeze
 
 LMS_API_BASE = ENV.fetch("LMS_API_BASE", "http://localhost:1234/v1")

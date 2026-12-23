@@ -39,7 +39,7 @@ results.
 ## Running
 
 LM Studio must be running with the models named in `../common.rb`
-(`qwen/qwen3.8-27b` for leads, `openai/gpt-oss-20b` for workers).
+(`qwen4-35b-a3b-mlx` for leads, `openai/gpt-oss-20b` for workers).
 
 ```bash
 bundle exec ruby examples/36_robot_teams/06_small_model_routine.rb

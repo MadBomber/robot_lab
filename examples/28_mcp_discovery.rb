@@ -14,7 +14,7 @@
 # == Key config
 #
 #   robot = RobotLab.build(
-#     provider: "lms", model: "qwen/qwen3.8-27b",
+#     provider: "lms", model: "qwen4-35b-a3b-mlx",
 #     mcp_discovery: true,    # ← enables semantic filtering
 #     mcp: [ ... ]            # ← candidate servers, each with :description
 #   )
