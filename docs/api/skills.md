@@ -207,8 +207,9 @@ A skill declares what it **wants** in `SKILL.md` front matter; the global
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| `DEFAULT_TIMEOUT` | `60` | Seconds, used when `timeout` is absent or non-positive |
+| `DEFAULT_TIMEOUT` | `60` | Seconds, used when `timeout` is absent, non-numeric or not positive |
 | `TRUST_LEVELS` | `["core", "external"]` | Any other value falls back to `"external"` |
+| `TRUE_WORDS` | `["true", "yes", "on", "1"]` | The only Strings that grant `network` |
 
 ### Constructor
 
@@ -221,15 +222,57 @@ RobotLab::Capabilities.new(
 
 | Name | Type | Default | Coercion |
 |------|------|---------|----------|
-| `fs_read` | `Array<String>` | `[]` | `Array(...)` then `to_s` on each entry |
+| `fs_read` | `Array<String>` | `[]` | [`parse_paths`](#accepted-value-forms) |
 | `fs_write` | `Array<String>` | `[]` | Same |
-| `network` | `Boolean` | `false` | Any truthy value becomes `true` |
-| `timeout` | `Integer` | `60` | `to_i`; anything not positive becomes `DEFAULT_TIMEOUT` |
+| `network` | `Boolean` | `false` | [`granted?`](#accepted-value-forms) — unrecognised means `false` |
+| `timeout` | `Integer` | `60` | [`parse_timeout`](#accepted-value-forms) — unrecognised means `DEFAULT_TIMEOUT` |
 | `trust` | `String` | `"external"` | Must be in `TRUST_LEVELS`, else `"external"` |
 
 Every value is normalized in the constructor, so the readers `fs_read`,
 `fs_write`, `network`, `timeout`, and `trust` always return well-formed values —
 a malformed `SKILL.md` degrades to the safe default rather than raising.
+
+### Accepted value forms
+
+Front matter is written by the skill's author, and a ceiling set through
+`ROBOT_LAB_SANDBOX__*` environment variables arrives as Strings, so every value
+is parsed rather than trusted. The same rules apply to the skill side and the
+ceiling side, and a value that is not recognised never widens a permission.
+Each rule is a class method you can call directly.
+
+**`Capabilities.granted?(value)` — `network`**
+
+| Value | Result |
+|-------|--------|
+| `true` | `true` |
+| The Strings `"true"`, `"yes"`, `"on"`, `"1"` — any case, surrounding whitespace ignored | `true` |
+| Everything else: `false`, `nil`, `"false"`, `"no"`, `"off"`, `"0"`, `""`, `"y"`, any other String, any Integer (including `1`), any Symbol (including `:true`), Arrays, Hashes | `false` |
+
+**`Capabilities.parse_timeout(value)` — `timeout`**
+
+| Value | Result |
+|-------|--------|
+| A positive Integer | Itself (there is no built-in maximum; the ceiling's `timeout` bounds a skill's) |
+| A finite Float of 1.0 or more | Truncated to whole seconds (`30.9` → `30`) |
+| A String holding a plain base-10 integer, surrounding whitespace allowed (`"30"`, `" 45 "`) | That Integer |
+| Everything else: `nil`, `true`/`false`, Arrays, Hashes, Symbols, `"30s"`, `"3.5"`, `"0x1F"`, `"abc"`, `""`, zero, negatives, Floats below 1, infinity, NaN | `DEFAULT_TIMEOUT` (60) |
+
+Nothing raises: `timeout: true` used to fail the skill load with `NoMethodError`.
+
+**`Capabilities.parse_paths(value)` — `fs_read`, `fs_write`**
+
+| Value | Result |
+|-------|--------|
+| A String | Split on commas: `"lib, docs"` → `["lib", "docs"]` |
+| An Array | Taken element by element, nesting flattened. Commas inside an element are **kept**, so `["reports/a,b"]` is one path |
+| A `Pathname` (anything with `to_path`) | Its path string |
+| `nil`, or any other type (`true`, a number, a Hash) | `[]` |
+
+Each entry is stripped; blank entries, non-String entries inside an Array (`nil`,
+numbers, Symbols, Hashes) and entries carrying a NUL byte are dropped. An empty
+String therefore grants **nothing** — it is not the working directory. A path
+that genuinely contains a comma has to be written as an Array element; it cannot
+be expressed in the comma-separated String (or environment variable) form.
 
 ### from_front_matter
 
@@ -238,8 +281,8 @@ RobotLab::Capabilities.from_front_matter(front_matter_hash)  # => Capabilities
 ```
 
 Build from a parsed `SKILL.md` front-matter hash, reading `fs_read`, `fs_write`,
-`network`, `timeout`, and `trust`. A `nil` front matter yields an all-defaults
-instance.
+`network`, `timeout`, and `trust`. A `nil` front matter — or anything else that
+is not a Hash — yields an all-defaults instance.
 
 ### fm_value
 
@@ -262,6 +305,13 @@ The maximum grant any skill may receive, read from the config's `sandbox:`
 section. When there is no `sandbox` section at all, the ceiling is
 `Capabilities.new(fs_read: ["."])` — read-only access to the working directory,
 no writes, no network.
+
+The section's values go through the same [parsing rules](#accepted-value-forms)
+as front matter, so the String forms an environment variable delivers work:
+`ROBOT_LAB_SANDBOX__NETWORK=false` denies the network,
+`ROBOT_LAB_SANDBOX__FS_READ=lib,docs` is two roots, and
+`ROBOT_LAB_SANDBOX__TIMEOUT=30` is thirty seconds. `fs_read` falls back to
+`["."]` only when it is unset (`nil`); an empty String is an empty list.
 
 Note the ceiling never carries a `trust` — trust is a property of the skill, not
 of the ceiling, and `intersect` keeps the declared value.
@@ -286,13 +336,42 @@ The effective grant. Per field:
 
 | Field | Rule |
 |-------|------|
-| `fs_read` / `fs_write` | A requested path survives only when it **is** a ceiling root or lives beneath one. Both sides are `File.expand_path`ed before comparison, so `~` and relative paths resolve first |
+| `fs_read` / `fs_write` | A requested path survives only when its **real location** is a ceiling root or lies beneath one. The grant holds the resolved paths, not the strings that were declared |
 | `network` | `declared && ceiling` — both must allow it |
 | `timeout` | The **smaller** of the two |
 | `trust` | The **declared** value, unchanged |
 
-Because the check is prefix-based on expanded paths, a ceiling of `["."]` grants
-nothing outside the working directory even if a skill asks for `/etc`.
+A ceiling of `["."]` grants nothing outside the working directory even if a
+skill asks for `/etc`.
+
+#### Path resolution
+
+Both the requested paths and the ceiling roots go through
+`Capabilities.resolve_path` before they are compared:
+
+1. `~` and relative paths are expanded against the current directory and `..`
+   segments are collapsed (`File.expand_path`).
+2. Symlinks are resolved (`File.realpath`). A symlink inside a ceiling root that
+   points outside it is judged by where it points, so it is dropped. A root given
+   through a symlinked prefix (macOS `/tmp` → `/private/tmp`, `/var` →
+   `/private/var`) matches the real paths under it.
+3. A path that does not exist yet is resolved through its **deepest existing
+   ancestor**, and the missing segments are appended. `out/new.txt` under a
+   symlinked `out` resolves to where the file would really be created.
+4. A path that cannot be resolved — a broken symlink, a symlink loop, an unknown
+   `~user`, a NUL byte — resolves to `nil` and is dropped. The same goes for a
+   ceiling root: an unresolvable root permits nothing. Nothing raises.
+
+Containment is by whole path segments, so `/work/root-evil` is not inside
+`/work/root`. Duplicates that resolve to the same location collapse to one entry.
+
+Resolution happens when `intersect` is called. Core does not watch the
+filesystem afterwards; confinement of the running script is the job of
+[`robot_lab-sandbox`](https://github.com/MadBomber/robot_lab-sandbox).
+
+The helpers are public class methods: `resolve_path(path)`,
+`split_existing(absolute)`, `inside?(path, roots)` and
+`confine(requested, roots)`.
 
 ---
 
