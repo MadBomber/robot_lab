@@ -64,14 +64,15 @@ end
 
 ## RobotLab::DependencyError < ConfigurationError
 
-Raised when a required optional gem dependency is not installed. There are three
-distinct raise sites in core, each with its own message:
+Raised when a required optional gem dependency is not installed, or is too old for
+what was asked of it. There are four distinct raise sites in core, each with its own message:
 
 | Raised by | Missing dependency | Message |
 |-----------|--------------------|---------|
 | `TextAnalysis.require_classifier!` — reached from `Convergence`, `HistoryCompressor`, `Robot#compress_history`, `Robot#search_history` | `classifier` gem | `The 'classifier' gem is required for text analysis features. Add it to your Gemfile: gem 'classifier', '~> 2.3'` |
 | `Memory`'s document-store methods (`store_document`, `search_documents`, `document_keys`, `delete_document`) | `robot_lab-document_store` gem | `document storage requires the robot_lab-document_store gem. Add \`gem 'robot_lab-document_store'\` to your Gemfile.` |
 | `Network#run` under `parallel_mode: :ractor` | `robot_lab-ractor` gem | `parallel_mode: :ractor requires the robot_lab-ractor gem. Add \`gem 'robot_lab-ractor'\` to your Gemfile.` |
+| `Network#run` under `parallel_mode: :ractor`, when two tasks' robots share a name | a `robot_lab-ractor` whose `RobotSpec` has `task_name` (later than 0.6.1) | `Network 'n' (parallel_mode: :ractor): tasks 'draft', 'revise' share the robot name 'writer'. The installed robot_lab-ractor keys results by robot name and cannot tell them apart. …` |
 
 ```ruby
 begin

@@ -46,6 +46,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a list element. (#118)
 - `Capabilities.from_front_matter` returns the defaults for front matter that is not a
   Hash instead of indexing into it. (#118)
+- A `parallel_mode: :ractor` network no longer fails with "Circular dependency or
+  unresolvable deps" when a task is named differently from its robot (e.g.
+  `task :draft, writer_robot` with a dependent `depends_on: :draft`). `depends_on` named
+  tasks while the scheduler filed results under robot names, so the dependent never
+  became ready. `Network::RactorTaskKeys` now translates between the two in one place:
+  with a `robot_lab-ractor` whose `RobotSpec` has `task_name`, the task name travels in
+  the spec; with older releases (0.6.1 and earlier), dependencies go out as robot names
+  and the results are re-keyed. Either way `run` returns `{ task name => result }` (#117).
+- A Ractor-mode network that could never finish is rejected before anything is
+  dispatched: a `depends_on` that names no task (including a step inside a `parallel`
+  block, which Ractor mode does not run) raises `RobotLab::ConfigurationError`, and two
+  tasks whose robots share a name raise `RobotLab::DependencyError` when the installed
+  `robot_lab-ractor` can only key by robot name (#117).
 
 ## [0.6.4] - 2026-12-16
 

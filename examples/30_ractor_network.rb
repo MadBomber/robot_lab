@@ -181,7 +181,7 @@ puts "    • Each Thread submits a RactorJob to the worker queue"
 puts "    • A Ractor worker pops the job, constructs a fresh Robot from the"
 puts "      spec, calls robot.run(message), and returns the frozen result"
 puts "    • Wave 2 begins once all Wave 1 results are available"
-puts "    • Return value is a Hash { robot_name => result_string }"
+puts "    • Return value is a Hash { task_name => result_string }"
 puts
 
 # =============================================================================
