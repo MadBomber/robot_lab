@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../assets/css/custom.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -3604,23 +3604,39 @@ Two paths:</p>
 <td>non-zero exit</td>
 <td><code>"Error (exit &lt;N&gt;):\n&lt;output&gt;"</code></td>
 </tr>
+<tr>
+<td>killed by a signal</td>
+<td><code>"Error (killed by SIG&lt;NAME&gt;):\n&lt;output&gt;"</code>, e.g. <code>Error (killed by SIGKILL):</code></td>
+</tr>
+<tr>
+<td>stopped by a signal</td>
+<td><code>"Error (stopped by SIG&lt;NAME&gt;):\n&lt;output&gt;"</code></td>
+</tr>
 </tbody>
 </table>
+<p>A script killed by a signal (an out-of-memory kill, a sandbox kill, <code>kill -9</code>) has no
+exit code, so the signal is named instead. A signal number the platform has no name for
+is reported as <code>signal &lt;N&gt;</code>. The reason text comes from two small helpers that can be
+called on their own:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">ScriptTool</span><span class="o">.</span><span class="n">failure_reason</span><span class="p">(</span><span class="n">status</span><span class="p">)</span><span class="w">  </span><span class="c1"># =&gt; "exit 3" | "killed by SIGKILL" | "stopped by SIGSTOP"</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">ScriptTool</span><span class="o">.</span><span class="n">signal_label</span><span class="p">(</span><span class="mi">9</span><span class="p">)</span><span class="w">         </span><span class="c1"># =&gt; "SIGKILL"</span>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">ScriptTool</span><span class="o">.</span><span class="n">signal_label</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span><span class="w">       </span><span class="c1"># =&gt; "signal 200"</span>
+</span></code></pre></div>
 <p>Failures come back as <strong>text for the LLM</strong>, not exceptions — the model sees the
 error and can adapt.</p>
 <h3 id="scripttoolderive_name">ScriptTool.derive_name<a class="headerlink" href="#scripttoolderive_name" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">ScriptTool</span><span class="o">.</span><span class="n">derive_name</span><span class="p">(</span><span class="no">Pathname</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">"check-deploy.sh"</span><span class="p">))</span><span class="w">  </span><span class="c1"># =&gt; "check_deploy"</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">ScriptTool</span><span class="o">.</span><span class="n">derive_name</span><span class="p">(</span><span class="no">Pathname</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="s2">"check-deploy.sh"</span><span class="p">))</span><span class="w">  </span><span class="c1"># =&gt; "check_deploy"</span>
 </span></code></pre></div>
 <p>Strips the final extension, replaces every run of non-alphanumerics with <code>_</code>, and
 trims leading/trailing underscores.</p>
 <h3 id="scripttoolextract_description">ScriptTool.extract_description<a class="headerlink" href="#scripttoolextract_description" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">ScriptTool</span><span class="o">.</span><span class="n">extract_description</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="w">  </span><span class="c1"># =&gt; String</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">ScriptTool</span><span class="o">.</span><span class="n">extract_description</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="w">  </span><span class="c1"># =&gt; String</span>
 </span></code></pre></div>
 <p>The first non-shebang comment line in the file, with leading <code>#</code> and whitespace
 removed. Falls back to <code>derive_name(path)</code> when there is no comment or the file
 cannot be read.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="ch">#!/usr/bin/env bash</span>
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="c1"># Verifies a deployment's health before promoting it.   &lt;- becomes the description</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="ch">#!/usr/bin/env bash</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="c1"># Verifies a deployment's health before promoting it.   &lt;- becomes the description</span>
 </span></code></pre></div>
 <hr />
 <h2 id="confinement-robot_lab-sandbox">Confinement: robot_lab-sandbox<a class="headerlink" href="#confinement-robot_lab-sandbox" title="Permanent link">&para;</a></h2>
