@@ -2891,8 +2891,8 @@
 </span></code></pre></div>
 <hr />
 <h2 id="robotlabdependencyerror-configurationerror">RobotLab::DependencyError &lt; ConfigurationError<a class="headerlink" href="#robotlabdependencyerror-configurationerror" title="Permanent link">&para;</a></h2>
-<p>Raised when a required optional gem dependency is not installed. There are three
-distinct raise sites in core, each with its own message:</p>
+<p>Raised when a required optional gem dependency is not installed, or is too old for
+what was asked of it. There are four distinct raise sites in core, each with its own message:</p>
 <table>
 <thead>
 <tr>
@@ -2916,6 +2916,11 @@ distinct raise sites in core, each with its own message:</p>
 <td><code>Network#run</code> under <code>parallel_mode: :ractor</code></td>
 <td><code>robot_lab-ractor</code> gem</td>
 <td><code>parallel_mode: :ractor requires the robot_lab-ractor gem. Add \</code>gem 'robot_lab-ractor'` to your Gemfile.`</td>
+</tr>
+<tr>
+<td><code>Network#run</code> under <code>parallel_mode: :ractor</code>, when two tasks' robots share a name</td>
+<td>a <code>robot_lab-ractor</code> whose <code>RobotSpec</code> has <code>task_name</code> (later than 0.6.1)</td>
+<td><code>Network 'n' (parallel_mode: :ractor): tasks 'draft', 'revise' share the robot name 'writer'. The installed robot_lab-ractor keys results by robot name and cannot tell them apart. …</code></td>
 </tr>
 </tbody>
 </table>

@@ -3553,6 +3553,18 @@ network itself consumes (it is passed to <code>pipeline.call_parallel</code>).</
 <code>RobotLab::DependencyError</code></strong> unless the <code>robot_lab-ractor</code> gem is loaded. Set via
 <code>parallel_mode:</code> on <code>RobotLab.create_network</code> or <code>Network.new</code>. The value is not
 validated: anything other than <code>:ractor</code> runs the SimpleFlow pipeline.</p>
+<p>Under <code>:ractor</code>, <code>depends_on</code> names tasks exactly as it does under <code>:async</code>; a task does
+not have to share its robot's name. Before dispatching anything, <code>run</code> checks that the
+network can finish:</p>
+<ul>
+<li>a <code>depends_on</code> that names no step added with <code>task</code> raises
+  <code>RobotLab::ConfigurationError</code>. Steps inside a <code>parallel</code> block are not dispatched in
+  Ractor mode, so depending on one (or on the group's name) is rejected the same way.</li>
+<li>with <code>robot_lab-ractor</code> 0.6.1 or earlier, which keys results by robot name only, two
+  tasks whose robots share a name (one robot serving two tasks, say) raise
+  <code>RobotLab::DependencyError</code>. Later releases carry the task name in <code>RobotSpec</code> and
+  have no such limit.</li>
+</ul>
 <h3 id="hooks">hooks<a class="headerlink" href="#hooks" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">network</span><span class="o">.</span><span class="n">hooks</span><span class="w">  </span><span class="c1"># =&gt; RobotLab::HookRegistry</span>
 </span></code></pre></div>
@@ -3601,8 +3613,9 @@ network-run, robot-run, and task hooks alongside <code>RobotLab.hooks</code>.</p
 <code>network_memory:</code> (the shared <code>Memory</code>), <code>network:</code> (the network itself), and
 <code>network_config:</code> (only when the network's <code>RunConfig</code> is non-empty). The whole
 execution is wrapped in the <code>:network_run</code> hook family.</p>
-<p><strong>Returns:</strong> <code>SimpleFlow::Result</code> — except under <code>parallel_mode: :ractor</code>, where
-<code>RactorNetworkScheduler#run_pipeline</code> returns its own results structure.</p>
+<p><strong>Returns:</strong> <code>SimpleFlow::Result</code> — except under <code>parallel_mode: :ractor</code>, where it
+returns a <code>Hash</code> of task name (<code>String</code>) =&gt; that task's reply text (<code>String</code>), in
+completion order.</p>
 <div class="admonition note">
 <p class="admonition-title">Member robots still default to <code>tools: :none</code></p>
 <p>Task-level <code>tools:</code>/<code>mcp:</code> default to <code>:none</code> just like <code>Robot#run</code>. Declare
