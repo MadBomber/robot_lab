@@ -54,7 +54,7 @@ after_run
 > per-API-call instrumentation, `:tool_call` hooks are the only per-round signal
 > the hook system exposes.
 
-Compaction hooks fire at most once per `run` — they live inside the same single `llm_generation` block — and only when the compaction threshold is actually exceeded (or a custom `Proc` strategy is configured). They do not fire on every `run` invocation.
+Compaction hooks fire at most once per `run` — they live inside the same single `llm_generation` block — and only when an auto-compaction trigger actually fires (a message, token or context-window threshold, or a custom `Proc`). They do not fire on every `run` invocation.
 
 The `:learn` family fires synchronously inside `robot.learn(text)`, once per call. Hooks do not fire when `text` is blank.
 
@@ -328,9 +328,9 @@ end
 
 ### `on_compaction` — Replacing the Core Strategy
 
-`on_compaction` is a point hook inside the `around_compaction` block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the built-in `HistoryCompressor`.
+`on_compaction` is a point hook inside the `around_compaction` block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the configured strategy (`compact_strategy`: `:compress`, `:truncate` or `:summarize`).
 
-To replace the core algorithm, assign `ctx.compacted_messages` in an `on_compaction` handler. Once assigned, `ctx.handled?` returns `true` and the core skips `compress_history`, using the handler's message array instead:
+To replace the core algorithm, assign `ctx.compacted_messages` in an `on_compaction` handler. Once assigned, `ctx.handled?` returns `true` and the core skips its own strategy, using the handler's message array instead:
 
 ```ruby
 class SemanticCompressor < RobotLab::Hook
@@ -468,15 +468,16 @@ Passed to `:compaction` hooks (`before_compaction`, `around_compaction`, `after_
 | `event` | Symbol | `:compaction` |
 | `robot` | Robot | The robot whose history is being compacted |
 | `messages_before` | Array (frozen) | Snapshot of `@chat.messages` at the moment compaction was triggered |
-| `config` | RunConfig | The robot's active configuration |
-| `strategy` | Symbol | `:context_window` when triggered by the threshold check; `:custom` when triggered by a `Proc` |
+| `config` | RunConfig | The effective configuration: the robot's own, merged over any network/task defaults |
+| `trigger` | Symbol | Why compaction fired: `:messages` (`compact_at_messages`), `:tokens` (`compact_at_tokens`), `:context_window`, or `:custom` for an `auto_compact` Proc |
+| `strategy` | Symbol | The strategy that runs: `:compress`, `:truncate`, `:summarize`, or `:custom` for a Proc. In `after_compaction` it is the strategy that **actually ran** — `:truncate` when `:summarize` fell back for want of a summarizer |
 | `compacted_messages` | Array\|nil | Set by the core algorithm after compaction, or set by an `on_compaction` handler to replace the core algorithm |
-| `error` | Exception\|nil | Set if compaction raises |
+| `error` | Exception\|nil | Set if compaction raises, and also when a built-in strategy failed and was skipped (the run continues; `compacted_messages` then equals `messages_before`) |
 | `metadata` | ExtensionState | |
 
 #### `ctx.handled?`
 
-Returns `true` once `ctx.compacted_messages` has been assigned. The core compaction algorithm checks `handled?` after `on_compaction` fires — if `true`, it skips `compress_history` and calls `replace_messages` with the handler's result instead. See [on_compaction](#on_compaction-replacing-the-core-strategy) below.
+Returns `true` once `ctx.compacted_messages` has been assigned. The core compaction algorithm checks `handled?` after `on_compaction` fires — if `true`, it skips the configured strategy and calls `replace_messages` with the handler's result instead. See [on_compaction](#on_compaction-replacing-the-core-strategy) below.
 
 ### LearnHookContext
 
@@ -775,7 +776,7 @@ class CompactionLoggerHook < RobotLab::Hook
     after_count = ctx.compacted_messages&.size || ctx.local.before_count
     elapsed_ms  = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - ctx.local.started_at) * 1000).round(1)
     dropped     = ctx.local.before_count - after_count
-    $stderr.puts "[compaction] #{ctx.robot.name} #{ctx.strategy}: " \
+    $stderr.puts "[compaction] #{ctx.robot.name} #{ctx.trigger} -> #{ctx.strategy}: " \
                  "#{ctx.local.before_count} → #{after_count} messages " \
                  "(-#{dropped}) in #{elapsed_ms}ms"
   end
@@ -809,7 +810,7 @@ robot.on(LearningPromotionHook)
 
 ### Custom Compaction Strategy
 
-Replace the built-in term-frequency compressor with a domain-specific algorithm using `on_compaction`:
+Replace whichever built-in strategy is configured with a domain-specific algorithm using `on_compaction`:
 
 ```ruby
 class SummarizerCompactor < RobotLab::Hook

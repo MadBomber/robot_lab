@@ -412,40 +412,57 @@ module RobotLab
       @tasks[key] = task_wrapper
     end
 
-    # :reek:TooManyStatements -- linear build-specs/run/shutdown sequence for the ractor scheduler.
     def run_with_ractor_scheduler(run_context)
       unless RobotLab.extension_loaded?(:ractor)
         raise RobotLab::DependencyError,
               "parallel_mode: :ractor requires the robot_lab-ractor gem. " \
               "Add `gem 'robot_lab-ractor'` to your Gemfile."
       end
-      message   = run_context[:message].to_s
-      dep_graph = @pipeline.step_dependencies  # { task_sym => [dep_sym, ...] }
-
-      specs_with_deps = @tasks.map do |task_name, task_wrapper|
-        deps = dep_graph[task_name.to_sym] || []
-        deps = deps.empty? ? :none : deps.map(&:to_s)
-        { spec: build_robot_spec(task_wrapper), depends_on: deps }
-      end
-
+      # RactorTaskKeys is the one place task names are translated to and from the scheduler's names:
+      # by task name when the loaded robot_lab-ractor's RobotSpec carries one, by robot name for older releases.
+      keys      = RactorTaskKeys.for(@tasks.transform_values { |task_wrapper| task_wrapper.robot.name }, RobotSpec)
+      entries   = ractor_pipeline_entries(keys)
       scheduler = RactorNetworkScheduler.new(memory: @memory)
       begin
-        scheduler.run_pipeline(specs_with_deps, message: message)
+        keys.results_by_task(scheduler.run_pipeline(entries, message: run_context[:message].to_s))
       ensure
         # run_pipeline raises when a robot fails; always release the worker Ractors.
         scheduler.shutdown
       end
     end
 
+    # @return [Hash{String => Array<String>}] task name => names of the tasks it depends on
+    def ractor_task_dependencies
+      graph = @pipeline.step_dependencies # { task_sym => [dep_sym, ...] }
+      @tasks.keys.to_h { |task_name| [task_name, (graph[task_name.to_sym] || []).map(&:to_s)] }
+    end
+
+    # Scheduler entries for every task. Raises before building any spec when a
+    # dependency could never be satisfied (see RactorTaskKeys#validate!).
+    def ractor_pipeline_entries(keys)
+      dependencies = ractor_task_dependencies
+      keys.validate!(dependencies, network: @name)
+
+      @tasks.map do |task_name, task_wrapper|
+        {
+          spec:       build_robot_spec(task_wrapper, **keys.spec_fields(task_name)),
+          depends_on: keys.depends_on(dependencies.fetch(task_name))
+        }
+      end
+    end
+
+    # RobotSpec#name stays the robot's own name: the worker Ractor builds the
+    # robot with it. +extra+ carries the task name when the spec has a field for it.
     # :reek:FeatureEnvy -- snapshotting a robot's identity fields into a Ractor-shareable spec is this method's job.
-    def build_robot_spec(task_wrapper)
+    def build_robot_spec(task_wrapper, **extra)
       robot = task_wrapper.robot
       RobotSpec.new(
         name:          robot.name.freeze,
         template:      robot.template&.to_s&.freeze,
         system_prompt: robot.system_prompt&.freeze,
         config_hash:   RactorBoundary.freeze_deep(robot.config.to_json_hash),
-        hook_classes:  ractor_hook_classes_for(robot)
+        hook_classes:  ractor_hook_classes_for(robot),
+        **extra
       )
     end
 

@@ -5,9 +5,9 @@ Facilities that help you monitor, control, improve, and scale robot behaviour:
 - **Token & Cost Tracking** — measure LLM usage per run and cumulatively
 - **Tool Loop Circuit Breaker** — guard against runaway tool call loops
 - **Doom Loop Detection** — catch cyclic or repetitive tool-call patterns before they spiral
-- **Automatic Context Compaction** — prevent context overflow with configurable auto-compression
+- **Automatic Context Compaction** — shrink history before a run when a message, token or context-window threshold is passed
 - **Learning Accumulation** — build up cross-run observations that guide future runs
-- **Context Window Compression** — prune irrelevant history to stay within token budgets
+- **Context Window Compression** — `shrink_history`: compress, truncate or summarize history on demand
 - **Convergence Detection** — detect when independent agents reach the same conclusion
 - **Structured Delegation** — synchronous inter-robot calls with duration and token metadata
 - **Live Narration** — an opt-in console feed of what a robot is doing as it happens
@@ -263,74 +263,131 @@ robot = RobotLab.build(
 
 ### The Problem
 
-Long-running robots accumulate conversation history. Eventually, the cumulative token count approaches the model's context window limit, causing API errors or degraded performance. Manually calling `compress_history` at the right moment requires application-level bookkeeping.
+Long-running robots accumulate conversation history. Eventually, the cumulative token count approaches the model's context window limit, causing API errors or degraded performance. Manually calling `shrink_history` at the right moment requires application-level bookkeeping.
 
-### auto_compact
+### Enabling
 
-`auto_compact` and `compact_threshold` are **`RunConfig` fields only** — they are not constructor keyword arguments. Build a `RunConfig` and pass it as `config:`:
+Auto-compaction is configured on `RunConfig` — these are **not** constructor keyword arguments. Build a `RunConfig` and pass it as `config:`. There are three ways to switch it on:
 
 ```ruby
-# Compact when estimated token usage exceeds 80% of the model's context window
+# 1. A message-count or token threshold (needs no auto_compact value)
+config = RobotLab::RunConfig.new(
+  compact_at_messages: 40,          # fire when the history holds more than 40 messages
+  compact_strategy:    :truncate,
+  compact_options:     { max_messages: 20 }
+)
+
+# 2. A fraction of the model's context window
 config = RobotLab::RunConfig.new(auto_compact: :context_window)
 
-robot = RobotLab.build(
-  name: "analyst",
-  system_prompt: "You are a research analyst.",
-  config: config
+# 3. A Proc that owns the whole decision
+config = RobotLab::RunConfig.new(
+  auto_compact: ->(r) { r.shrink_history(strategy: :truncate, max_messages: 20) if r.chat.messages.size > 40 }
 )
+
+robot = RobotLab.build(name: "analyst", system_prompt: "You are a research analyst.", config: config)
 ```
 
 > [!WARNING]
 > `Robot#initialize` has a closed keyword list — it takes no `**rest`. Passing
-> `auto_compact:` or `compact_threshold:` directly to `RobotLab.build` raises
-> `ArgumentError: unknown keyword`.
+> `auto_compact:`, `compact_threshold:` or any other `compact_*` field directly
+> to `RobotLab.build` raises `ArgumentError: unknown keyword`.
 
-### Tuning the Threshold
+### Fields
 
-`compact_threshold:` sets the fraction of the model's context window that triggers compaction. Defaults to `0.80` (80%):
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `auto_compact` | `nil` | `:context_window` arms the context-window trigger; a `Proc` takes over completely; `:none` switches auto-compaction off |
+| `compact_threshold` | `0.80` | Fraction of the model's context window at which `:context_window` fires |
+| `compact_at_messages` | `nil` | Fire when `chat.messages.size` is **greater than** this (positive Integer) |
+| `compact_at_tokens` | `nil` | Fire when the estimated token count is **greater than** this (positive Integer) |
+| `compact_strategy` | `:compress` | Strategy to run when a trigger fires: `:compress`, `:truncate` or `:summarize` |
+| `compact_options` | `{}` | Options handed to that strategy (the same keywords as [`shrink_history`](#robotshrink_history)) |
+
+The token estimate is `total characters / 4` over every message — a rough, provider-independent bound, not a tokenizer.
+
+`compact_strategy` and `auto_compact` accept strings (`"truncate"`, `"context_window"`) and `compact_options` accepts string keys, so values from YAML or JSON work unchanged. An unknown strategy, a non-positive threshold or a non-Hash `compact_options` raises `ArgumentError` when the `RunConfig` is built.
+
+### How the Triggers Combine
+
+| `auto_compact` | `compact_at_*` set? | Result |
+|----------------|---------------------|--------|
+| `nil` (unset) | no | No auto-compaction (the default) |
+| `nil` (unset) | yes | The thresholds are active — **setting a threshold is enough** |
+| `:context_window` | either | The context-window trigger is active, plus any thresholds that are set |
+| `:none` | either | Off. Thresholds are ignored — use this for a robot that must opt out of a network default |
+| `Proc` | either | The Proc is called with the robot before every LLM call and decides everything; `compact_at_*`, `compact_strategy` and `compact_options` are ignored |
+
+When several triggers are armed they are checked in a fixed order and the first one that fires is reported as `ctx.trigger` in the [compaction hooks](hooks.md#compactionhookcontext):
+
+1. `:messages` — `messages.size > compact_at_messages`
+2. `:tokens` — `estimated tokens > compact_at_tokens`
+3. `:context_window` — `estimated tokens >= context window × compact_threshold`
+
+Compaction runs **once** however many triggers fire, at most once per LLM call, and never re-enters: a summarizer that runs the same robot does not start a nested compaction.
+
+### Strategy and Options
 
 ```ruby
-config = RobotLab::RunConfig.new(
-  auto_compact:      :context_window,
-  compact_threshold: 0.70   # compact earlier, at 70%
-)
+# Relevance-based compression at 70% of the context window (needs the classifier gem)
+RobotLab::RunConfig.new(auto_compact: :context_window, compact_threshold: 0.70)
 
-robot = RobotLab.build(
-  name: "analyst",
-  system_prompt: "You are a research analyst.",
-  config: config
+# The same trigger, but plain truncation — no optional gem needed
+RobotLab::RunConfig.new(auto_compact: :context_window, compact_strategy: :truncate)
+
+# Summarize everything but the last 4 turns once the estimate passes 6,000 tokens
+RobotLab::RunConfig.new(
+  compact_at_tokens: 6_000,
+  compact_strategy:  :summarize,
+  compact_options:   { keep_turns: 4, summarizer: ->(text) { summarizer_bot.run("Summarize: #{text}").reply } }
 )
 ```
 
-### Application-Owned Compaction
+`:truncate` needs a target. When `compact_options` names neither `max_messages` nor `max_tokens`, the target is **half of the limit that fired** (`compact_at_messages / 2` messages, `compact_at_tokens / 2` tokens, or half of the context-window limit in tokens), so one pass leaves headroom instead of firing again on the next call.
 
-Pass a `Proc` to take full control — the proc decides both when and how to compact:
+Tool results and other pinned messages can exceed a limit on their own. No strategy can clear the trigger then, so it fires before every LLM call. Two defaults keep that harmless, and `compact_options` can override both: `:truncate` always keeps the newest turn (`keep_turns: 1`), and `:summarize` waits until 6 messages have aged out (`min_messages: 6`) instead of calling the summarizer every time.
+
+`compact_strategy` defaults to `:compress`, which keeps `auto_compact: :context_window` behaving exactly as it did before the other strategies existed.
+
+### When Compaction Fails
+
+A built-in strategy that fails during auto-compaction never fails the run. The error is logged at `:warn` (`[name] auto_compact: <message>; skipping compaction`), stored on `ctx.error` for `after_compaction` hooks, and the history is left as it was. This covers:
+
+- `:compress` without the `classifier` gem (`RobotLab::DependencyError`) — switch to `compact_strategy: :truncate` to compact without it
+- a summarizer that raises
+- `compact_options` the strategy rejects
+
+An exception raised by an `auto_compact` **Proc** is the application's own and still propagates out of `run`.
+
+### In Networks and Templates
+
+A network-level (or per-task) `config:` supplies defaults for all six fields to every member robot at run time; the robot's own config wins field by field. A robot opts out with `auto_compact: :none`.
 
 ```ruby
-config = RobotLab::RunConfig.new(
-  auto_compact: ->(r) {
-    r.compress_history(recent_turns: 5) if r.chat.messages.size > 40
-  }
-)
-
-robot = RobotLab.build(
-  name: "analyst",
-  system_prompt: "You are a research analyst.",
-  config: config
-)
+network = RobotLab.create_network(
+  name:   "pipeline",
+  config: RobotLab::RunConfig.new(compact_at_messages: 40, compact_strategy: :truncate)
+) do
+  task :analyst, analyst, depends_on: :none
+end
 ```
 
-The proc receives the robot instance and is called once per `run()` when messages are non-empty.
+Template front matter can set the same fields (a summarizer cannot be written in YAML, so `:summarize` there falls back to `:truncate`). Constructor-provided values win over front matter:
 
-### Options
+```markdown
+---
+description: Long-running analyst
+compact_at_messages: 30
+compact_strategy: truncate
+compact_options:
+  max_messages: 15
+---
+You are a research analyst.
+```
 
-| Value | Behaviour |
-|-------|-----------|
-| `nil` / `:none` | No automatic compaction (default) |
-| `:context_window` | Compact when estimated token usage exceeds `compact_threshold` fraction of model's context window |
-| `Proc` | Called with the robot; application decides when and how to compact |
+### Observing It
 
-Requires the `classifier` gem (`~> 2.3`) when using `:context_window`. Without it, a `RobotLab::DependencyError` is caught and logged rather than raised, so the robot continues running uncompressed.
+Every auto-compaction fires the `:compaction` hook family with the messages before and after, the trigger and the strategy that actually ran. See [Compaction Observability](hooks.md#compaction-observability).
 
 ---
 
@@ -464,7 +521,71 @@ puts rebuilt.learnings.size  # same as original_robot.learnings.size
 
 Long conversations accumulate turns that are no longer relevant to the current topic. Sending all of them to the LLM on every `run()` wastes tokens and money, and risks exceeding the model's context window.
 
+### robot.shrink_history
+
+`shrink_history` is the single entry point. `strategy:` picks how the history is reduced; the remaining keywords belong to that strategy:
+
+```ruby
+robot.shrink_history(strategy: :truncate, max_messages: 20)
+robot.shrink_history(strategy: :truncate, max_tokens: 8_000)
+robot.shrink_history(strategy: :summarize, keep_turns: 5,
+                     summarizer: ->(text) { summarizer_bot.run("Summarize: #{text}").reply })
+robot.shrink_history(recent_turns: 3)   # strategy: :compress is the default
+```
+
+| Strategy | What it does | Options | Needs `classifier`? |
+|----------|--------------|---------|---------------------|
+| `:compress` (default) | Scores old turns for relevance; keeps, summarizes or drops each one. Same as [`compress_history`](#robotcompress_history) | `recent_turns`, `keep_threshold`, `drop_threshold`, `summarizer` | Yes |
+| `:truncate` | Keeps the newest messages, drops the rest unconditionally | `max_messages`, `max_tokens`, `keep_turns` (default 0) | No |
+| `:summarize` | Replaces everything older than the last `keep_turns` turns with one summary message | `keep_turns` (default 3), `summarizer`, `min_messages` (default 2) | No |
+
+An unknown strategy, or an option the strategy does not take, raises `ArgumentError`. `shrink_history` returns the robot.
+
+**Pinned messages survive every strategy, in their original positions:** system messages, tool results, and any assistant message that carries tool calls (or has no text). An assistant tool call and the tool results answering it are therefore never separated or reordered — providers reject a history where they are.
+
+### Truncation
+
+```ruby
+robot.shrink_history(strategy: :truncate, max_messages: 10)
+robot.shrink_history(strategy: :truncate, max_tokens: 4_000)
+robot.shrink_history(strategy: :truncate, max_messages: 30, max_tokens: 4_000)   # both apply
+```
+
+- `max_messages` counts **non-pinned** messages; pinned ones are kept on top of that.
+- `max_tokens` is a budget for the **whole** result, pinned messages included, estimated as `characters / 4`.
+- With both, the stricter limit wins. At least one is required; each must be a non-negative Integer (`0` keeps only the pinned messages).
+- The kept messages are one contiguous run from the end of the history, and that run **starts on a user message**: assistant replies left at its head without the question they answered are dropped too. So `max_messages: 3` on an alternating history keeps 2. If the run contains no user message at all it is kept as is.
+- `keep_turns` is a floor under both limits: the newest `keep_turns` turns are kept even when that exceeds them. It defaults to `0` here and to `1` in auto-compaction.
+- If the pinned messages alone exceed `max_tokens`, every non-pinned message outside `keep_turns` is dropped — the result is then still over budget, and nothing is raised. Large tool results can cause this, so pass `keep_turns: 1` or more to protect the current exchange.
+
+### Summarization
+
+```ruby
+robot.shrink_history(
+  strategy:   :summarize,
+  keep_turns: 5,
+  summarizer: ->(text) { summarizer_bot.run("Summarize: #{text}").reply }
+)
+```
+
+A turn starts at a user message. The last `keep_turns` turns stay verbatim; every non-pinned message before them is rendered as a `User: …` / `Assistant: …` transcript, passed to `summarizer`, and replaced by **one** assistant message placed directly before the kept turns.
+
+| Situation | Result |
+|-----------|--------|
+| No `summarizer:` | Falls back to `:truncate` keeping `keep_turns × 2` messages, with a logged warning |
+| Fewer than `min_messages` (default 2) messages old enough to summarize | No-op; the summarizer is not called |
+| A summarized message has attachments | The files leave the history with the message; the transcript names them, e.g. `User: see this [attachments: plan.txt]` |
+| History already starts with an earlier summary | The earlier summary is folded into the new one once more turns age out, so there is never more than one |
+| Summarizer returns `nil` or blank text | History left unchanged, with a logged warning |
+| Summarizer returns a non-String | Converted with `to_s` |
+| Summarizer raises | The exception propagates; the history is untouched |
+
+Use a **separate** robot as the summarizer. A summarizer that runs the robot being shrunk appends its own exchange to the history it is summarizing.
+
 ### robot.compress_history
+
+`compress_history(...)` is `shrink_history(strategy: :compress, ...)` and behaves exactly as it always has:
+
 
 ```ruby
 robot.compress_history(
@@ -521,7 +642,7 @@ The summarizer replaces each medium-relevance turn with a one-sentence digest, p
 
 ### Optional Dependency
 
-`compress_history` requires the `classifier` gem. Add it to your Gemfile:
+`compress_history` (the `:compress` strategy) requires the `classifier` gem; `:truncate` and `:summarize` do not. Add it to your Gemfile:
 
 ```ruby
 gem "classifier", "~> 2.3"

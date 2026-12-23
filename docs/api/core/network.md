@@ -11,12 +11,21 @@ network = RobotLab.create_network(name: "support", config: config) do
 end
 ```
 
-`RobotLab.create_network(name:, concurrency: :auto, config: nil, &block)` is the
-factory. `Network.new` additionally accepts `memory:` and `parallel_mode:`:
+`RobotLab.create_network` is the factory. It takes the same keywords, with the same
+defaults, as `Network.new` and forwards them unchanged:
 
 ```ruby
+RobotLab.create_network(name:, concurrency: :auto, memory: nil, config: nil, parallel_mode: :async, &block)
 RobotLab::Network.new(name:, concurrency: :auto, memory: nil, config: nil, parallel_mode: :async, &block)
 ```
+
+| Keyword | Default | Description |
+|---------|---------|-------------|
+| `name:` | required | Network identifier (stored as a String) |
+| `concurrency:` | `:auto` | SimpleFlow concurrency model: `:auto`, `:threads` or `:async` |
+| `memory:` | `nil` | Shared `Memory` for the network; `nil` creates `Memory.new(network_name: name)` |
+| `config:` | `nil` | Shared `RunConfig`; `nil` creates an empty `RunConfig` |
+| `parallel_mode:` | `:async` | Execution backend for `run`: `:async` or `:ractor` (see [parallel_mode](#parallel_mode)) |
 
 There is no `router:` and no `robots:` keyword. Routing is done by subclassing
 `Robot`, overriding `#call`, and activating optional tasks — see
@@ -68,7 +77,7 @@ network.memory  # => Memory
 Shared reactive memory for every robot in the network. It is passed to each robot
 on `run()` as `network_memory:`, so in-network robots read and write this instance
 instead of their own inherent memory. Created as `Memory.new(network_name: name)`
-unless one is supplied to `Network.new(memory:)`.
+unless one is supplied with `memory:` (to `RobotLab.create_network` or `Network.new`).
 
 ### config
 
@@ -95,7 +104,20 @@ network.parallel_mode  # => :async (default) or :ractor
 Execution strategy for `run`. `:async` uses the SimpleFlow pipeline;
 `:ractor` routes through `RactorNetworkScheduler` and **raises
 `RobotLab::DependencyError`** unless the `robot_lab-ractor` gem is loaded. Set via
-`Network.new(parallel_mode:)`.
+`parallel_mode:` on `RobotLab.create_network` or `Network.new`. The value is not
+validated: anything other than `:ractor` runs the SimpleFlow pipeline.
+
+Under `:ractor`, `depends_on` names tasks exactly as it does under `:async`; a task does
+not have to share its robot's name. Before dispatching anything, `run` checks that the
+network can finish:
+
+- a `depends_on` that names no step added with `task` raises
+  `RobotLab::ConfigurationError`. Steps inside a `parallel` block are not dispatched in
+  Ractor mode, so depending on one (or on the group's name) is rejected the same way.
+- with `robot_lab-ractor` 0.6.1 or earlier, which keys results by robot name only, two
+  tasks whose robots share a name (one robot serving two tasks, say) raise
+  `RobotLab::DependencyError`. Later releases carry the task name in `RobotSpec` and
+  have no such limit.
 
 ### hooks
 
@@ -144,8 +166,9 @@ Execute the network pipeline.
 `network_config:` (only when the network's `RunConfig` is non-empty). The whole
 execution is wrapped in the `:network_run` hook family.
 
-**Returns:** `SimpleFlow::Result` — except under `parallel_mode: :ractor`, where
-`RactorNetworkScheduler#run_pipeline` returns its own results structure.
+**Returns:** `SimpleFlow::Result` — except under `parallel_mode: :ractor`, where it
+returns a `Hash` of task name (`String`) => that task's reply text (`String`), in
+completion order.
 
 !!! note "Member robots still default to `tools: :none`"
     Task-level `tools:`/`mcp:` default to `:none` just like `Robot#run`. Declare
@@ -173,7 +196,7 @@ Add a task to the pipeline with optional per-task configuration.
 | `mcp` | `Symbol`, `Array` | `:none` | MCP server config for this task |
 | `tools` | `Symbol`, `Array` | `:none` | Tools config for this task — tool **names**, not instances |
 | `memory` | `Memory`, `Hash`, `nil` | `nil` | Task-specific memory, overriding the network's shared memory |
-| `config` | `RunConfig`, `nil` | `nil` | Per-task config, merged on top of the network's RunConfig. Like the network config, only `mcp`/`tools` reach the robot |
+| `config` | `RunConfig`, `nil` | `nil` | Per-task config, merged on top of the network's RunConfig. Like the network config, only `mcp`/`tools` and the auto-compaction fields reach the robot |
 | `depends_on` | `:none`, `Array<Symbol>`, `:optional` | `:none` | Task dependencies |
 | `poller_group` | `Symbol` | `:default` | Bus-poller group for this robot; the network registers the group on its shared `BusPoller` and assigns it to the robot |
 

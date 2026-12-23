@@ -62,7 +62,8 @@ module RobotLab
   #   raise ToolLoopError, "Circuit breaker triggered: 26 tool calls exceeded max_tool_rounds (25)"
   class ToolLoopError < InferenceError; end
 
-  # Raised when a required optional gem dependency is not installed.
+  # Raised when a required optional gem dependency is not installed, or is
+  # too old for what was asked of it.
   #
   # @example
   #   raise DependencyError, "Add gem 'classifier', '~> 2.3' to your Gemfile"

@@ -144,8 +144,17 @@ The following YAML front matter keys are applied to the robot's chat automatical
 | `frequency_penalty` | Penalize based on frequency | **No — silently dropped** |
 | `stop` | Stop sequences | **No — silently dropped** |
 
+**Auto-compaction:** `auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy` and `compact_options` are read from front matter into the robot's config (constructor-provided values win). Symbols may be written as plain strings:
+
+```yaml
+compact_at_messages: 30
+compact_strategy: truncate
+compact_options:
+  max_messages: 15
+```
+
 > [!WARNING]
-> Only `model` and `temperature` take effect from front matter. The other six are
+> Of the LLM keys, only `model` and `temperature` take effect from front matter. The other six are
 > parsed into the robot's `RunConfig` and then dropped: `RunConfig#apply_to`
 > dispatches `chat.with_<field>` guarded by `respond_to?`, and `RubyLLM::Chat`
 > only implements `with_model` and `with_temperature`. A template declaring all
@@ -710,7 +719,7 @@ robot = RobotLab.build(name: "bot", system_prompt: "...", config: config)
 > [!WARNING]
 > This only works for the robot's **own** config. A network-level `config:` does
 > **not** supply `on_content` (or any other callback or LLM field) to its member
-> robots — a network propagates only `mcp` and `tools`. Each robot reads
+> robots — a network propagates only `mcp`, `tools` and the auto-compaction fields. Each robot reads
 > `on_content` from its own config at construction time, so streaming callbacks
 > must be set per robot.
 
@@ -925,7 +934,19 @@ bot.with_bus(existing_bus)  # now connected and can send/receive messages
 
 ## Context Window Compression
 
-Long-running robots accumulate conversation history that can grow to fill the context window. `compress_history` prunes old turns using stemmed term-frequency cosine similarity (term frequencies only — no IDF weighting) against the most recent context, keeping turns that are still relevant and discarding or summarizing those that aren't.
+Long-running robots accumulate conversation history that can grow to fill the context window. `shrink_history` reduces it with one of three strategies:
+
+```ruby
+robot.shrink_history(strategy: :truncate, max_messages: 20)     # keep the newest messages
+robot.shrink_history(strategy: :truncate, max_tokens: 8_000)    # ... or fit a token estimate
+robot.shrink_history(strategy: :summarize, keep_turns: 5,       # one summary for the older turns
+                     summarizer: ->(text) { summarizer.run("Summarize: #{text}").reply })
+robot.shrink_history                                            # :compress, the default
+```
+
+`:truncate` and `:summarize` need no optional gem. All strategies keep system messages and tool call/result pairs in place. To have this happen automatically before a run, set `compact_at_messages` / `compact_at_tokens` (or `auto_compact: :context_window`) on the robot's `RunConfig` — see [Observability & Safety](observability.md#automatic-context-compaction) for every rule.
+
+`compress_history` is the `:compress` strategy. It prunes old turns using stemmed term-frequency cosine similarity (term frequencies only — no IDF weighting) against the most recent context, keeping turns that are still relevant and discarding or summarizing those that aren't.
 
 ```ruby
 # Default settings: protect 3 most-recent turn pairs, drop anything below 0.2

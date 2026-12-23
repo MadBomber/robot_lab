@@ -8,6 +8,122 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+Adds `Robot#shrink_history` with truncate and summarize strategies and new auto-compaction
+triggers, makes skill permission parsing strict, and fixes task dependencies in Ractor-mode
+networks. Two changes can affect existing code: `CompactionHookContext#strategy` has a new
+meaning, and compaction settings on a network `config:` now take effect (see Changed).
+
+### Added
+
+- `Robot#shrink_history(strategy: :compress | :truncate | :summarize, **opts)`, one entry
+  point for reducing a robot's conversation history (#21). `:compress` is the default and
+  is what `compress_history` does; `compress_history` is unchanged.
+- `:truncate` strategy (`RobotLab::Truncator`): keeps the newest messages by
+  `max_messages:` (non-pinned messages) and/or `max_tokens:` (estimated as characters / 4
+  over the whole result). Needs no optional gem. The kept window starts on a user message,
+  so no assistant reply is left without its question. `keep_turns:` always keeps that many
+  of the newest turns; it defaults to 0, and to 1 in auto-compaction, so large tool results
+  cannot push the current exchange out of the history.
+- `:summarize` strategy (`RobotLab::HistorySummarizer`): replaces everything older than the
+  last `keep_turns:` turns with one assistant summary message from `summarizer.(text)`.
+  Needs no optional gem. Without a summarizer it falls back to `:truncate` and logs a
+  warning. A blank summary leaves the history unchanged; repeated passes keep a single
+  rolling summary. Attachments of summarized messages are named in the transcript.
+  `min_messages:` sets how many old messages are worth a summarizer call (default 2; 6 in
+  auto-compaction when pinned messages alone exceed the limit).
+- `RobotLab::HistoryShrinker`, the strategy dispatcher on a plain message array, and
+  `RobotLab::HistoryMessages`, the pinned-message rules and token estimate shared by every
+  strategy. System messages, tool results and assistant tool-call messages are never
+  dropped, summarized or moved, so tool call/result pairs stay intact.
+- `RunConfig` fields `compact_at_messages`, `compact_at_tokens`, `compact_strategy` and
+  `compact_options` (#21). A message-count or estimated-token threshold triggers
+  auto-compaction before an LLM call; setting a threshold is enough to enable it, and
+  `auto_compact: :none` switches it off. `compact_strategy` (default `:compress`) picks
+  the strategy and `compact_options` its options; `:truncate` without a target shrinks to
+  half the limit that fired. With `compact_strategy: :truncate`,
+  `auto_compact: :context_window` works without the `classifier` gem.
+  `RobotLab::CompactionPlan` holds the trigger rules.
+- The auto-compaction fields (`auto_compact`, `compact_threshold` and the four above) can
+  be set in template front matter, and a network or task `config:` supplies them as
+  run-time defaults to member robots; the robot's own config wins.
+- `CompactionHookContext#trigger`: why compaction fired (`:messages`, `:tokens`,
+  `:context_window`, or `:custom` for a Proc).
+- `examples/37_history_shrinking.rb`: the strategies and triggers on a synthetic
+  transcript, with no LLM calls.
+
+The `auto_shrink_at_messages`, `auto_shrink_at_tokens`, `auto_shrink_strategy`,
+`auto_shrink_options` and `on_shrink` names proposed in #21 were not adopted. Use
+`compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`, and
+the `:compaction` hooks (`before_compaction` / `after_compaction` / `on_compaction`)
+instead.
+
+### Changed
+
+- `CompactionHookContext#strategy` now names the strategy that ran (`:compress`,
+  `:truncate`, `:summarize`, or `:custom` for a Proc) instead of `:context_window`. A
+  handler that compared it with `:context_window` should read `ctx.trigger`.
+- `auto_compact` and `compact_threshold` set on a network or task `config:` now reach the
+  member robots. They were accepted there before but had no effect at run time.
+- A built-in strategy that fails during auto-compaction (not only a missing `classifier`
+  gem) is logged at `:warn` and skipped, and the error is set on the hook context. An
+  exception from an `auto_compact` Proc still propagates.
+- `auto_compact` given as a String (`"context_window"`, as YAML delivers it) is converted
+  to a Symbol.
+
+### Security
+
+- `RobotLab::Capabilities` no longer grants network access for a value it does not
+  recognise. Only `true` and the strings `true`/`yes`/`on`/`1` (any case, surrounding
+  whitespace ignored) grant it; previously any non-nil value did, so a quoted
+  `network: "false"` in `SKILL.md` and a ceiling of `ROBOT_LAB_SANDBOX__NETWORK=false`
+  both read as allowed. (#118)
+- `Capabilities#intersect` compares paths by their real location. Symlinks are resolved
+  on both the requested path and the ceiling root (a path that does not exist yet is
+  resolved through its deepest existing ancestor), so a symlink inside an allowed root
+  that points outside it is no longer granted. Broken symlinks, symlink loops and other
+  unresolvable paths are dropped instead of granted. The returned grant now holds the
+  resolved paths. (#118)
+- An empty path entry is dropped instead of expanding to the working directory.
+  `ROBOT_LAB_SANDBOX__FS_WRITE=` (set but empty) used to make the working directory a
+  writable ceiling root. (#118)
+
+### Fixed
+
+- `ScriptTool.format_result` names the signal when a skill script is killed by one, e.g.
+  `Error (killed by SIGKILL):`, instead of the blank `Error (exit ):` the model used to see
+  (a signaled process has no exit status). A stopped process reports `stopped by SIG<NAME>`,
+  and a signal number with no name on the platform reports `signal <N>`. The wording lives in
+  two new helpers, `ScriptTool.failure_reason` and `ScriptTool.signal_label` (#119).
+- `RobotLab.create_network` now accepts and forwards `parallel_mode:` and `memory:` to
+  `Network.new`. Before, `RobotLab.create_network(name: "x", parallel_mode: :ractor)` raised
+  `ArgumentError` (unknown keyword), so Ractor scheduling and a pre-built shared memory were
+  only reachable by calling `Network.new` directly. The factory's keywords and defaults now
+  match `Network#initialize` exactly; calls that pass neither keyword behave as before (#116).
+- `timeout: true` (or any other non-numeric value) in `SKILL.md` front matter no longer
+  raises `NoMethodError` while the skill loads; it falls back to
+  `Capabilities::DEFAULT_TIMEOUT`. Numeric strings such as `"30"` are accepted. (#118)
+- `fs_read` and `fs_write` accept a comma-separated string (`"lib, docs"`), the form a
+  `ROBOT_LAB_SANDBOX__FS_READ` environment variable delivers. It was treated as a single
+  path. Array elements are still taken whole, so a path containing a comma can be given
+  as a list element. (#118)
+- `Capabilities.from_front_matter` returns the defaults for front matter that is not a
+  Hash instead of indexing into it. (#118)
+- A `parallel_mode: :ractor` network no longer fails with "Circular dependency or
+  unresolvable deps" when a task is named differently from its robot (e.g.
+  `task :draft, writer_robot` with a dependent `depends_on: :draft`). `depends_on` named
+  tasks while the scheduler filed results under robot names, so the dependent never
+  became ready. `Network::RactorTaskKeys` now translates between the two in one place:
+  with a `robot_lab-ractor` whose `RobotSpec` has `task_name`, the task name travels in
+  the spec; with older releases (0.6.1 and earlier), dependencies go out as robot names
+  and the results are re-keyed. Either way `run` returns `{ task name => result }` (#117).
+- A Ractor-mode network that could never finish is rejected before anything is
+  dispatched: a `depends_on` that names no task (including a step inside a `parallel`
+  block, which Ractor mode does not run) raises `RobotLab::ConfigurationError`, and two
+  tasks whose robots share a name raise `RobotLab::DependencyError` when the installed
+  `robot_lab-ractor` can only key by robot name (#117).
+
 ## [0.6.4] - 2026-12-16
 
 Allows typed_bus 0.1.x and makes the development bundle and test suite work on the Ruby 4.1
@@ -18,7 +134,7 @@ previews. No API changes.
 - `typed_bus` dependency widened from `~> 0.0.1` to `>= 0.0.1, < 0.2`, so robot_lab installs
   alongside typed_bus 0.1.0.
 - Development only: on Ruby 4.1 and newer the Gemfile takes `tokenizers` (a dependency of
-  `robot_lab-document_store` through `fastembed`) from the `MadBomber/tokenizers-ruby` fork,
+  `robot_lab-document_store` through `fastembed`) from the `MadBomber/robot_lab-tokenizer` fork,
   because the released 0.7.0 does not build there.
 - Removed `.ruby-version`, which pinned the repo to Ruby 4.0.9. The gemspec's
   `required_ruby_version` (`>= 4.0.9`) is unchanged.

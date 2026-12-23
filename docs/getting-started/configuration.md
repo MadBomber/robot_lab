@@ -293,6 +293,16 @@ it installs a `RobotLab::ScriptTool.executor` that honors them:
 | `sandbox.network` | `false` | Ceiling: whether any skill script may use the network |
 | `sandbox.timeout` | `60` | Ceiling: max seconds a skill script may run |
 
+Each key can also be set from the environment, where the value arrives as a String and is parsed by `RobotLab::Capabilities`:
+
+| Variable | Accepted forms |
+|----------|----------------|
+| `ROBOT_LAB_SANDBOX__FS_READ`, `ROBOT_LAB_SANDBOX__FS_WRITE` | Comma-separated paths (`lib, docs`). Entries are stripped and blank ones dropped; an empty value means no paths. A path containing a comma can only be given as a YAML list in a config file |
+| `ROBOT_LAB_SANDBOX__NETWORK` | `true`, `yes`, `on` or `1` (any case) allow the network. Anything else, including `false`, `no`, `0` and an unrecognised word, denies it |
+| `ROBOT_LAB_SANDBOX__TIMEOUT` | A positive whole number of seconds (`30`). Anything else (`30s`, `abc`, `0`) falls back to `60` |
+
+Ceiling paths are resolved to their real location (symlinks followed) before a skill's paths are compared with them; a root that cannot be resolved, such as a broken symlink, permits nothing. `ROBOT_LAB_SANDBOX__ENABLED` is read by `robot_lab-sandbox`, not by core.
+
 These are a **ceiling**, not a grant — the actual permissions a script runs with are the intersection of this ceiling and what the individual SKILL.md declares for itself. See [Skill Scripts and Sandboxing](../guides/using-tools.md#skill-scripts-and-sandboxing) for how the two combine and which platforms actually enforce confinement.
 
 ## Runtime-Only Attributes
@@ -482,7 +492,8 @@ end
 > [!WARNING]
 > **A network-level `config:` propagates only `mcp` and `tools`** — and only when
 > the member robot opts in by passing `mcp: :inherit` / `tools: :inherit` on its
-> `run`. LLM fields (`model`, `temperature`, `max_tokens`, …) and callbacks
+> `run` — **plus the auto-compaction fields** (`auto_compact`, `compact_*`), which
+> every member robot reads as run-time defaults beneath its own config. LLM fields (`model`, `temperature`, `max_tokens`, …) and callbacks
 > (`on_content`, `on_tool_call`, `on_tool_result`) are read from each robot's
 > **own** config at construction time and are never inherited from the network.
 > The only field the network itself consumes is `max_concurrent_robots`.
@@ -517,7 +528,7 @@ effective.temperature  #=> 0.9 (overridden)
 | **LLM** | `model`, `temperature`, `top_p`, `top_k`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `stop` |
 | **Tools** | `mcp`, `tools` |
 | **Callbacks** | `on_tool_call`, `on_tool_result`, `on_content`, `on_tool_approval`, `on_input_request` |
-| **Infrastructure** | `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `max_tools`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `tool_approval` |
+| **Infrastructure** | `bus`, `enable_cache`, `max_tool_rounds`, `token_budget`, `cost_budget`, `max_tools`, `ractor_pool_size`, `max_concurrent_robots`, `doom_loop_threshold`, `auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options`, `tool_approval` |
 
 `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `tool_approval` (`:deny` default, `:approve`), `on_tool_approval` and `on_input_request` settle what ruby_llm pauses a run for — see [Approvals, Input Requests and Tasks](../guides/mcp-integration.md#approvals-input-requests-and-tasks). `cost_budget` mirrors `token_budget` for cumulative dollar spend — see [Budgets](../guides/observability.md#budgets-token-cost). `max_tools` overrides the default 128-tool ceiling enforced on every turn before tools are handed to the provider — see [Tool Capping](../guides/using-tools.md#tool-capping-and-per-turn-filtering).
 

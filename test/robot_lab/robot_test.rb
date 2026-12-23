@@ -1931,6 +1931,54 @@ class RobotLab::RobotTest < Minitest::Test
     assert_equal 1, network.robots.size
   end
 
+  def test_create_network_defaults_match_network_new
+    network = RobotLab.create_network(name: "default_net")
+
+    assert_equal :async, network.parallel_mode
+    assert_instance_of RobotLab::Memory, network.memory
+    assert_instance_of RobotLab::RunConfig, network.config
+  end
+
+  def test_create_network_forwards_parallel_mode
+    network = RobotLab.create_network(name: "ractor_net", parallel_mode: :ractor)
+
+    assert_equal :ractor, network.parallel_mode
+  end
+
+  def test_create_network_forwards_memory
+    memory = RobotLab.create_memory(data: { project: "Q4" })
+    network = RobotLab.create_network(name: "memory_net", memory: memory)
+
+    assert_same memory, network.memory
+  end
+
+  def test_create_network_forwards_concurrency_and_config
+    config = RobotLab::RunConfig.new(max_concurrent_robots: 2)
+    network = RobotLab.create_network(name: "cfg_net", concurrency: :threads, config: config)
+
+    assert_same config, network.config
+    assert_equal :threads, network.pipeline.concurrency
+  end
+
+  def test_create_network_forwards_every_option_together_with_block
+    memory = RobotLab.create_memory
+    r = build_robot(name: "r1", system_prompt: "test")
+    network = RobotLab.create_network(name: "full_net", memory: memory, parallel_mode: :ractor) do
+      task :r1, r, depends_on: :none
+    end
+
+    assert_same memory, network.memory
+    assert_equal :ractor, network.parallel_mode
+    assert_equal ["r1"], network.robots.keys
+  end
+
+  def test_create_network_signature_matches_network_new
+    factory = RobotLab.method(:create_network).parameters
+    constructor = RobotLab::Network.instance_method(:initialize).parameters
+
+    assert_equal constructor.sort, factory.sort
+  end
+
   # =========================================================================
   # chat_provider, with_mcp, clear_messages, replace_messages
   # =========================================================================

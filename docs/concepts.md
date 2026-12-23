@@ -162,7 +162,8 @@ task :billing, billing_robot,
 > | `local_tools: [RefundTool.new]` (instance) | `%w[refund]` | `[RefundTool]` |
 >
 > A task-level `config:` is merged into the network config, so like a
-> network-level config it propagates **only `mcp` and `tools`** — not `model`,
+> network-level config it propagates **only `mcp`, `tools` and the
+> auto-compaction fields** (`auto_compact`, `compact_*`) — not `model`,
 > `temperature`, or callbacks.
 
 ## SimpleFlow::Result

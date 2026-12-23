@@ -51,7 +51,7 @@ whichever you need to your own `Gemfile`:
 
 | Gem | Enables | Without it |
 |-----|---------|------------|
-| `classifier` (~> 2.3) | `robot.compress_history`, `RobotLab::Convergence` | `RobotLab::DependencyError` |
+| `classifier` (~> 2.3) | `robot.compress_history` (the `:compress` strategy of `shrink_history`), `RobotLab::Convergence` | `RobotLab::DependencyError`. `shrink_history` with `:truncate` or `:summarize` works without it |
 | `robot_lab-document_store` | `memory.store_document` / `search_documents` / `document_keys` / `delete_document`, and `AgentSkill` catalogs | `RobotLab::DependencyError` (skill catalogs raise `LoadError`) |
 | `redis` | Redis-backed `Memory` | `Memory#redis?` is `false` and the store silently stays in-process |
 | `robot_lab-ractor` | Ractor-parallel tool execution and `Network` ractor scheduling | tools run inline; a network run with `parallel_mode: :ractor` raises `RobotLab::DependencyError` |
