@@ -3660,6 +3660,30 @@ it installs a <code>RobotLab::ScriptTool.executor</code> that honors them:</p>
 </tr>
 </tbody>
 </table>
+<p>Each key can also be set from the environment, where the value arrives as a String and is parsed by <code>RobotLab::Capabilities</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Accepted forms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROBOT_LAB_SANDBOX__FS_READ</code>, <code>ROBOT_LAB_SANDBOX__FS_WRITE</code></td>
+<td>Comma-separated paths (<code>lib, docs</code>). Entries are stripped and blank ones dropped; an empty value means no paths. A path containing a comma can only be given as a YAML list in a config file</td>
+</tr>
+<tr>
+<td><code>ROBOT_LAB_SANDBOX__NETWORK</code></td>
+<td><code>true</code>, <code>yes</code>, <code>on</code> or <code>1</code> (any case) allow the network. Anything else, including <code>false</code>, <code>no</code>, <code>0</code> and an unrecognised word, denies it</td>
+</tr>
+<tr>
+<td><code>ROBOT_LAB_SANDBOX__TIMEOUT</code></td>
+<td>A positive whole number of seconds (<code>30</code>). Anything else (<code>30s</code>, <code>abc</code>, <code>0</code>) falls back to <code>60</code></td>
+</tr>
+</tbody>
+</table>
+<p>Ceiling paths are resolved to their real location (symlinks followed) before a skill's paths are compared with them; a root that cannot be resolved, such as a broken symlink, permits nothing. <code>ROBOT_LAB_SANDBOX__ENABLED</code> is read by <code>robot_lab-sandbox</code>, not by core.</p>
 <p>These are a <strong>ceiling</strong>, not a grant — the actual permissions a script runs with are the intersection of this ceiling and what the individual SKILL.md declares for itself. See <a href="../../guides/using-tools/#skill-scripts-and-sandboxing">Skill Scripts and Sandboxing</a> for how the two combine and which platforms actually enforce confinement.</p>
 <h2 id="runtime-only-attributes">Runtime-Only Attributes<a class="headerlink" href="#runtime-only-attributes" title="Permanent link">&para;</a></h2>
 <p>Some attributes can only be set at runtime, not through config files. Use direct assignment on <code>RobotLab.config</code> or the <code>RobotLab.configure</code> block:</p>

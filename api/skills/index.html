@@ -1853,6 +1853,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#accepted-value-forms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accepted value forms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#from_front_matter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1904,6 +1915,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="intersect">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#path-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Path resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2977,6 +3005,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#accepted-value-forms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accepted value forms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#from_front_matter" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3028,6 +3067,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="intersect">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#path-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Path resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -3397,12 +3453,17 @@ prevents the others from loading, and the scan is never retried.</p>
 <tr>
 <td><code>DEFAULT_TIMEOUT</code></td>
 <td><code>60</code></td>
-<td>Seconds, used when <code>timeout</code> is absent or non-positive</td>
+<td>Seconds, used when <code>timeout</code> is absent, non-numeric or not positive</td>
 </tr>
 <tr>
 <td><code>TRUST_LEVELS</code></td>
 <td><code>["core", "external"]</code></td>
 <td>Any other value falls back to <code>"external"</code></td>
+</tr>
+<tr>
+<td><code>TRUE_WORDS</code></td>
+<td><code>["true", "yes", "on", "1"]</code></td>
+<td>The only Strings that grant <code>network</code></td>
 </tr>
 </tbody>
 </table>
@@ -3426,7 +3487,7 @@ prevents the others from loading, and the scan is never retried.</p>
 <td><code>fs_read</code></td>
 <td><code>Array&lt;String&gt;</code></td>
 <td><code>[]</code></td>
-<td><code>Array(...)</code> then <code>to_s</code> on each entry</td>
+<td><a href="#accepted-value-forms"><code>parse_paths</code></a></td>
 </tr>
 <tr>
 <td><code>fs_write</code></td>
@@ -3438,13 +3499,13 @@ prevents the others from loading, and the scan is never retried.</p>
 <td><code>network</code></td>
 <td><code>Boolean</code></td>
 <td><code>false</code></td>
-<td>Any truthy value becomes <code>true</code></td>
+<td><a href="#accepted-value-forms"><code>granted?</code></a> — unrecognised means <code>false</code></td>
 </tr>
 <tr>
 <td><code>timeout</code></td>
 <td><code>Integer</code></td>
 <td><code>60</code></td>
-<td><code>to_i</code>; anything not positive becomes <code>DEFAULT_TIMEOUT</code></td>
+<td><a href="#accepted-value-forms"><code>parse_timeout</code></a> — unrecognised means <code>DEFAULT_TIMEOUT</code></td>
 </tr>
 <tr>
 <td><code>trust</code></td>
@@ -3457,12 +3518,101 @@ prevents the others from loading, and the scan is never retried.</p>
 <p>Every value is normalized in the constructor, so the readers <code>fs_read</code>,
 <code>fs_write</code>, <code>network</code>, <code>timeout</code>, and <code>trust</code> always return well-formed values —
 a malformed <code>SKILL.md</code> degrades to the safe default rather than raising.</p>
+<h3 id="accepted-value-forms">Accepted value forms<a class="headerlink" href="#accepted-value-forms" title="Permanent link">&para;</a></h3>
+<p>Front matter is written by the skill's author, and a ceiling set through
+<code>ROBOT_LAB_SANDBOX__*</code> environment variables arrives as Strings, so every value
+is parsed rather than trusted. The same rules apply to the skill side and the
+ceiling side, and a value that is not recognised never widens a permission.
+Each rule is a class method you can call directly.</p>
+<p><strong><code>Capabilities.granted?(value)</code> — <code>network</code></strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>true</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>The Strings <code>"true"</code>, <code>"yes"</code>, <code>"on"</code>, <code>"1"</code> — any case, surrounding whitespace ignored</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>Everything else: <code>false</code>, <code>nil</code>, <code>"false"</code>, <code>"no"</code>, <code>"off"</code>, <code>"0"</code>, <code>""</code>, <code>"y"</code>, any other String, any Integer (including <code>1</code>), any Symbol (including <code>:true</code>), Arrays, Hashes</td>
+<td><code>false</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>Capabilities.parse_timeout(value)</code> — <code>timeout</code></strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A positive Integer</td>
+<td>Itself (there is no built-in maximum; the ceiling's <code>timeout</code> bounds a skill's)</td>
+</tr>
+<tr>
+<td>A finite Float of 1.0 or more</td>
+<td>Truncated to whole seconds (<code>30.9</code> → <code>30</code>)</td>
+</tr>
+<tr>
+<td>A String holding a plain base-10 integer, surrounding whitespace allowed (<code>"30"</code>, <code>" 45 "</code>)</td>
+<td>That Integer</td>
+</tr>
+<tr>
+<td>Everything else: <code>nil</code>, <code>true</code>/<code>false</code>, Arrays, Hashes, Symbols, <code>"30s"</code>, <code>"3.5"</code>, <code>"0x1F"</code>, <code>"abc"</code>, <code>""</code>, zero, negatives, Floats below 1, infinity, NaN</td>
+<td><code>DEFAULT_TIMEOUT</code> (60)</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing raises: <code>timeout: true</code> used to fail the skill load with <code>NoMethodError</code>.</p>
+<p><strong><code>Capabilities.parse_paths(value)</code> — <code>fs_read</code>, <code>fs_write</code></strong></p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A String</td>
+<td>Split on commas: <code>"lib, docs"</code> → <code>["lib", "docs"]</code></td>
+</tr>
+<tr>
+<td>An Array</td>
+<td>Taken element by element, nesting flattened. Commas inside an element are <strong>kept</strong>, so <code>["reports/a,b"]</code> is one path</td>
+</tr>
+<tr>
+<td>A <code>Pathname</code> (anything with <code>to_path</code>)</td>
+<td>Its path string</td>
+</tr>
+<tr>
+<td><code>nil</code>, or any other type (<code>true</code>, a number, a Hash)</td>
+<td><code>[]</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each entry is stripped; blank entries, non-String entries inside an Array (<code>nil</code>,
+numbers, Symbols, Hashes) and entries carrying a NUL byte are dropped. An empty
+String therefore grants <strong>nothing</strong> — it is not the working directory. A path
+that genuinely contains a comma has to be written as an Array element; it cannot
+be expressed in the comma-separated String (or environment variable) form.</p>
 <h3 id="from_front_matter">from_front_matter<a class="headerlink" href="#from_front_matter" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Capabilities</span><span class="o">.</span><span class="n">from_front_matter</span><span class="p">(</span><span class="n">front_matter_hash</span><span class="p">)</span><span class="w">  </span><span class="c1"># =&gt; Capabilities</span>
 </span></code></pre></div>
 <p>Build from a parsed <code>SKILL.md</code> front-matter hash, reading <code>fs_read</code>, <code>fs_write</code>,
-<code>network</code>, <code>timeout</code>, and <code>trust</code>. A <code>nil</code> front matter yields an all-defaults
-instance.</p>
+<code>network</code>, <code>timeout</code>, and <code>trust</code>. A <code>nil</code> front matter — or anything else that
+is not a Hash — yields an all-defaults instance.</p>
 <h3 id="fm_value">fm_value<a class="headerlink" href="#fm_value" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Capabilities</span><span class="o">.</span><span class="n">fm_value</span><span class="p">(</span><span class="n">front_matter</span><span class="p">,</span><span class="w"> </span><span class="ss">:network</span><span class="p">,</span><span class="w"> </span><span class="kp">false</span><span class="p">)</span>
 </span></code></pre></div>
@@ -3477,6 +3627,12 @@ first, then symbol), returning <code>default</code> when both are <code>nil</cod
 section. When there is no <code>sandbox</code> section at all, the ceiling is
 <code>Capabilities.new(fs_read: ["."])</code> — read-only access to the working directory,
 no writes, no network.</p>
+<p>The section's values go through the same <a href="#accepted-value-forms">parsing rules</a>
+as front matter, so the String forms an environment variable delivers work:
+<code>ROBOT_LAB_SANDBOX__NETWORK=false</code> denies the network,
+<code>ROBOT_LAB_SANDBOX__FS_READ=lib,docs</code> is two roots, and
+<code>ROBOT_LAB_SANDBOX__TIMEOUT=30</code> is thirty seconds. <code>fs_read</code> falls back to
+<code>["."]</code> only when it is unset (<code>nil</code>); an empty String is an empty list.</p>
 <p>Note the ceiling never carries a <code>trust</code> — trust is a property of the skill, not
 of the ceiling, and <code>intersect</code> keeps the declared value.</p>
 <h3 id="core">core?<a class="headerlink" href="#core" title="Permanent link">&para;</a></h3>
@@ -3499,7 +3655,7 @@ config. Reserve <code>trust: core</code> for bundles you wrote and audited.</p>
 <tbody>
 <tr>
 <td><code>fs_read</code> / <code>fs_write</code></td>
-<td>A requested path survives only when it <strong>is</strong> a ceiling root or lives beneath one. Both sides are <code>File.expand_path</code>ed before comparison, so <code>~</code> and relative paths resolve first</td>
+<td>A requested path survives only when its <strong>real location</strong> is a ceiling root or lies beneath one. The grant holds the resolved paths, not the strings that were declared</td>
 </tr>
 <tr>
 <td><code>network</code></td>
@@ -3515,8 +3671,33 @@ config. Reserve <code>trust: core</code> for bundles you wrote and audited.</p>
 </tr>
 </tbody>
 </table>
-<p>Because the check is prefix-based on expanded paths, a ceiling of <code>["."]</code> grants
-nothing outside the working directory even if a skill asks for <code>/etc</code>.</p>
+<p>A ceiling of <code>["."]</code> grants nothing outside the working directory even if a
+skill asks for <code>/etc</code>.</p>
+<h4 id="path-resolution">Path resolution<a class="headerlink" href="#path-resolution" title="Permanent link">&para;</a></h4>
+<p>Both the requested paths and the ceiling roots go through
+<code>Capabilities.resolve_path</code> before they are compared:</p>
+<ol>
+<li><code>~</code> and relative paths are expanded against the current directory and <code>..</code>
+   segments are collapsed (<code>File.expand_path</code>).</li>
+<li>Symlinks are resolved (<code>File.realpath</code>). A symlink inside a ceiling root that
+   points outside it is judged by where it points, so it is dropped. A root given
+   through a symlinked prefix (macOS <code>/tmp</code> → <code>/private/tmp</code>, <code>/var</code> →
+   <code>/private/var</code>) matches the real paths under it.</li>
+<li>A path that does not exist yet is resolved through its <strong>deepest existing
+   ancestor</strong>, and the missing segments are appended. <code>out/new.txt</code> under a
+   symlinked <code>out</code> resolves to where the file would really be created.</li>
+<li>A path that cannot be resolved — a broken symlink, a symlink loop, an unknown
+   <code>~user</code>, a NUL byte — resolves to <code>nil</code> and is dropped. The same goes for a
+   ceiling root: an unresolvable root permits nothing. Nothing raises.</li>
+</ol>
+<p>Containment is by whole path segments, so <code>/work/root-evil</code> is not inside
+<code>/work/root</code>. Duplicates that resolve to the same location collapse to one entry.</p>
+<p>Resolution happens when <code>intersect</code> is called. Core does not watch the
+filesystem afterwards; confinement of the running script is the job of
+<a href="https://github.com/MadBomber/robot_lab-sandbox"><code>robot_lab-sandbox</code></a>.</p>
+<p>The helpers are public class methods: <code>resolve_path(path)</code>,
+<code>split_existing(absolute)</code>, <code>inside?(path, roots)</code> and
+<code>confine(requested, roots)</code>.</p>
 <hr />
 <h2 id="robotlabscripttool">RobotLab::ScriptTool<a class="headerlink" href="#robotlabscripttool" title="Permanent link">&para;</a></h2>
 <p>Factory module that turns an executable script into a <code>RobotLab::Tool</code>. All

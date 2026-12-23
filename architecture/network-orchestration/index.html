@@ -3538,7 +3538,7 @@ usable only at the task/<code>run</code> level.</p>
 </tbody>
 </table>
 <p>The number of tasks running at once is capped by the network config's <code>max_concurrent_robots</code>, which <code>Network#run</code> passes to <code>call_parallel</code> as <code>max_concurrent:</code>.</p>
-<p>Separately, <code>Network.new(parallel_mode:)</code> selects the execution backend. It defaults to <code>:async</code> (the SimpleFlow pipeline above). Setting <code>parallel_mode: :ractor</code> bypasses SimpleFlow entirely for a Ractor-based scheduler and requires the <code>robot_lab-ractor</code> gem — without it, <code>run</code> raises <code>RobotLab::DependencyError</code>.</p>
+<p>Separately, <code>parallel_mode:</code> (accepted by both <code>RobotLab.create_network</code> and <code>Network.new</code>) selects the execution backend. It defaults to <code>:async</code> (the SimpleFlow pipeline above). Setting <code>parallel_mode: :ractor</code> bypasses SimpleFlow entirely for a Ractor-based scheduler and requires the <code>robot_lab-ractor</code> gem — without it, <code>run</code> raises <code>RobotLab::DependencyError</code>.</p>
 <h2 id="data-flow">Data Flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Initial Value</strong>: <code>network.run(message, **params)</code> creates an initial <code>SimpleFlow::Result</code> with the run context</li>

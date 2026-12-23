@@ -3443,10 +3443,47 @@
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="n">task</span><span class="w"> </span><span class="ss">:billing</span><span class="p">,</span><span class="w"> </span><span class="n">billing_robot</span><span class="p">,</span><span class="w"> </span><span class="ss">depends_on</span><span class="p">:</span><span class="w"> </span><span class="ss">:optional</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">end</span>
 </span></code></pre></div>
-<p><code>RobotLab.create_network(name:, concurrency: :auto, config: nil, &amp;block)</code> is the
-factory. <code>Network.new</code> additionally accepts <code>memory:</code> and <code>parallel_mode:</code>:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Network</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="nb">name</span><span class="p">:,</span><span class="w"> </span><span class="ss">concurrency</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">,</span><span class="w"> </span><span class="ss">memory</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">config</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">parallel_mode</span><span class="p">:</span><span class="w"> </span><span class="ss">:async</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">block</span><span class="p">)</span>
+<p><code>RobotLab.create_network</code> is the factory. It takes the same keywords, with the same
+defaults, as <code>Network.new</code> and forwards them unchanged:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="no">RobotLab</span><span class="o">.</span><span class="n">create_network</span><span class="p">(</span><span class="nb">name</span><span class="p">:,</span><span class="w"> </span><span class="ss">concurrency</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">,</span><span class="w"> </span><span class="ss">memory</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">config</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">parallel_mode</span><span class="p">:</span><span class="w"> </span><span class="ss">:async</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">block</span><span class="p">)</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">Network</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="nb">name</span><span class="p">:,</span><span class="w"> </span><span class="ss">concurrency</span><span class="p">:</span><span class="w"> </span><span class="ss">:auto</span><span class="p">,</span><span class="w"> </span><span class="ss">memory</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">config</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w"> </span><span class="ss">parallel_mode</span><span class="p">:</span><span class="w"> </span><span class="ss">:async</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">block</span><span class="p">)</span>
 </span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name:</code></td>
+<td>required</td>
+<td>Network identifier (stored as a String)</td>
+</tr>
+<tr>
+<td><code>concurrency:</code></td>
+<td><code>:auto</code></td>
+<td>SimpleFlow concurrency model: <code>:auto</code>, <code>:threads</code> or <code>:async</code></td>
+</tr>
+<tr>
+<td><code>memory:</code></td>
+<td><code>nil</code></td>
+<td>Shared <code>Memory</code> for the network; <code>nil</code> creates <code>Memory.new(network_name: name)</code></td>
+</tr>
+<tr>
+<td><code>config:</code></td>
+<td><code>nil</code></td>
+<td>Shared <code>RunConfig</code>; <code>nil</code> creates an empty <code>RunConfig</code></td>
+</tr>
+<tr>
+<td><code>parallel_mode:</code></td>
+<td><code>:async</code></td>
+<td>Execution backend for <code>run</code>: <code>:async</code> or <code>:ractor</code> (see <a href="#parallel_mode">parallel_mode</a>)</td>
+</tr>
+</tbody>
+</table>
 <p>There is no <code>router:</code> and no <code>robots:</code> keyword. Routing is done by subclassing
 <code>Robot</code>, overriding <code>#call</code>, and activating optional tasks — see
 <a href="#conditional-routing">Conditional Routing</a>.</p>
@@ -3494,7 +3531,7 @@ the task name — another reason to keep them identical.</p>
 <p>Shared reactive memory for every robot in the network. It is passed to each robot
 on <code>run()</code> as <code>network_memory:</code>, so in-network robots read and write this instance
 instead of their own inherent memory. Created as <code>Memory.new(network_name: name)</code>
-unless one is supplied to <code>Network.new(memory:)</code>.</p>
+unless one is supplied with <code>memory:</code> (to <code>RobotLab.create_network</code> or <code>Network.new</code>).</p>
 <h3 id="config">config<a class="headerlink" href="#config" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">network</span><span class="o">.</span><span class="n">config</span><span class="w">  </span><span class="c1"># =&gt; RunConfig</span>
 </span></code></pre></div>
@@ -3514,7 +3551,8 @@ network itself consumes (it is passed to <code>pipeline.call_parallel</code>).</
 <p>Execution strategy for <code>run</code>. <code>:async</code> uses the SimpleFlow pipeline;
 <code>:ractor</code> routes through <code>RactorNetworkScheduler</code> and <strong>raises
 <code>RobotLab::DependencyError</code></strong> unless the <code>robot_lab-ractor</code> gem is loaded. Set via
-<code>Network.new(parallel_mode:)</code>.</p>
+<code>parallel_mode:</code> on <code>RobotLab.create_network</code> or <code>Network.new</code>. The value is not
+validated: anything other than <code>:ractor</code> runs the SimpleFlow pipeline.</p>
 <h3 id="hooks">hooks<a class="headerlink" href="#hooks" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">network</span><span class="o">.</span><span class="n">hooks</span><span class="w">  </span><span class="c1"># =&gt; RobotLab::HookRegistry</span>
 </span></code></pre></div>
