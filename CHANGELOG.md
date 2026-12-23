@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+Adds `Robot#shrink_history` with truncate and summarize strategies and new auto-compaction
+triggers, makes skill permission parsing strict, and fixes task dependencies in Ractor-mode
+networks. Two changes can affect existing code: `CompactionHookContext#strategy` has a new
+meaning, and compaction settings on a network `config:` now take effect (see Changed).
+
 ### Added
 
 - `Robot#shrink_history(strategy: :compress | :truncate | :summarize, **opts)`, one entry
