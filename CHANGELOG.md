@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `ScriptTool.format_result` names the signal when a skill script is killed by one, e.g.
+  `Error (killed by SIGKILL):`, instead of the blank `Error (exit ):` the model used to see
+  (a signaled process has no exit status). A stopped process reports `stopped by SIG<NAME>`,
+  and a signal number with no name on the platform reports `signal <N>`. The wording lives in
+  two new helpers, `ScriptTool.failure_reason` and `ScriptTool.signal_label` (#119).
+
 ## [0.6.4] - 2026-12-16
 
 Allows typed_bus 0.1.x and makes the development bundle and test suite work on the Ruby 4.1
