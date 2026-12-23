@@ -123,7 +123,7 @@ end
 result = network.run(message: "Hello")
 ```
 
-`create_network` also accepts `concurrency:` (`:auto`, `:threads`, `:async`) and `config:`.
+`create_network` takes the same keywords as `Network.new`: `concurrency:` (`:auto`, `:threads`, `:async`), `memory:`, `config:` and `parallel_mode:` (`:async` default, or `:ractor` with the robot_lab-ractor gem).
 
 ## Testing
 

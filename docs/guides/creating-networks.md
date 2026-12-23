@@ -52,6 +52,34 @@ network.memory[:project] = "Q4 Report"
 network.memory[:user_id] = 123
 ```
 
+To share a memory you built yourself, pass it with `memory:`. Without it the
+network creates its own:
+
+```ruby
+memory = RobotLab.create_memory(data: { project: "Q4 Report" })
+
+network = RobotLab.create_network(name: "pipeline", memory: memory) do
+  task :first, robot1, depends_on: :none
+end
+
+network.memory.equal?(memory)  # => true
+```
+
+### Parallel Mode
+
+`parallel_mode:` picks the execution backend for `run`. The default, `:async`,
+is the SimpleFlow pipeline. `:ractor` dispatches independent tasks across
+Ractors and needs the `robot_lab-ractor` gem; without it `run` raises
+`RobotLab::DependencyError`.
+
+```ruby
+network = RobotLab.create_network(name: "analysis", parallel_mode: :ractor) do
+  task :fetch, fetcher, depends_on: :none
+end
+
+network.parallel_mode  # => :ractor
+```
+
 ## Adding Tasks
 
 ### Sequential Tasks

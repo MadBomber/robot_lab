@@ -11,12 +11,21 @@ network = RobotLab.create_network(name: "support", config: config) do
 end
 ```
 
-`RobotLab.create_network(name:, concurrency: :auto, config: nil, &block)` is the
-factory. `Network.new` additionally accepts `memory:` and `parallel_mode:`:
+`RobotLab.create_network` is the factory. It takes the same keywords, with the same
+defaults, as `Network.new` and forwards them unchanged:
 
 ```ruby
+RobotLab.create_network(name:, concurrency: :auto, memory: nil, config: nil, parallel_mode: :async, &block)
 RobotLab::Network.new(name:, concurrency: :auto, memory: nil, config: nil, parallel_mode: :async, &block)
 ```
+
+| Keyword | Default | Description |
+|---------|---------|-------------|
+| `name:` | required | Network identifier (stored as a String) |
+| `concurrency:` | `:auto` | SimpleFlow concurrency model: `:auto`, `:threads` or `:async` |
+| `memory:` | `nil` | Shared `Memory` for the network; `nil` creates `Memory.new(network_name: name)` |
+| `config:` | `nil` | Shared `RunConfig`; `nil` creates an empty `RunConfig` |
+| `parallel_mode:` | `:async` | Execution backend for `run`: `:async` or `:ractor` (see [parallel_mode](#parallel_mode)) |
 
 There is no `router:` and no `robots:` keyword. Routing is done by subclassing
 `Robot`, overriding `#call`, and activating optional tasks — see
@@ -68,7 +77,7 @@ network.memory  # => Memory
 Shared reactive memory for every robot in the network. It is passed to each robot
 on `run()` as `network_memory:`, so in-network robots read and write this instance
 instead of their own inherent memory. Created as `Memory.new(network_name: name)`
-unless one is supplied to `Network.new(memory:)`.
+unless one is supplied with `memory:` (to `RobotLab.create_network` or `Network.new`).
 
 ### config
 
@@ -95,7 +104,8 @@ network.parallel_mode  # => :async (default) or :ractor
 Execution strategy for `run`. `:async` uses the SimpleFlow pipeline;
 `:ractor` routes through `RactorNetworkScheduler` and **raises
 `RobotLab::DependencyError`** unless the `robot_lab-ractor` gem is loaded. Set via
-`Network.new(parallel_mode:)`.
+`parallel_mode:` on `RobotLab.create_network` or `Network.new`. The value is not
+validated: anything other than `:ractor` runs the SimpleFlow pipeline.
 
 ### hooks
 
