@@ -13,9 +13,11 @@ module RobotLab
   # - +max_messages+ limits the number of non-pinned messages kept.
   # - +max_tokens+ limits the estimated size (characters / 4) of the whole
   #   result, pinned messages included. If the pinned messages alone exceed
-  #   the budget, every non-pinned message is dropped and the pinned ones are
-  #   returned as they are -- the result is then still over budget.
+  #   the budget, every non-pinned message outside +keep_turns+ is dropped and
+  #   the result is still over budget.
   # - With both limits given, both apply (the stricter one wins).
+  # - +keep_turns+ is a floor under both limits: the last +keep_turns+ turns (a
+  #   turn starts at a user message) are kept even when that exceeds them.
   # - The kept messages are always a contiguous run from the end of the
   #   history, and that run starts on a user message: assistant replies left
   #   at its head without the user message they answered are dropped as well.
@@ -32,9 +34,10 @@ module RobotLab
     # @param messages [Array] full message array (not mutated)
     # @param max_messages [Integer, nil] non-pinned messages to keep
     # @param max_tokens [Integer, nil] estimated token budget for the result
-    # @raise [ArgumentError] if neither limit is given, or a limit is not a
-    #   non-negative Integer
-    def initialize(messages:, max_messages: nil, max_tokens: nil)
+    # @param keep_turns [Integer] newest turns to keep whatever the limits say
+    # @raise [ArgumentError] if neither limit is given, or a limit or
+    #   keep_turns is not a non-negative Integer
+    def initialize(messages:, max_messages: nil, max_tokens: nil, keep_turns: 0)
       if max_messages.nil? && max_tokens.nil?
         raise ArgumentError, "Truncator requires max_messages: and/or max_tokens:"
       end
@@ -42,6 +45,7 @@ module RobotLab
       @messages     = messages
       @max_messages = max_messages && non_negative_integer!(:max_messages, max_messages)
       @max_tokens   = max_tokens && non_negative_integer!(:max_tokens, max_tokens)
+      @keep_turns   = non_negative_integer!(:keep_turns, keep_turns)
     end
 
     # Execute truncation and return the new message array.
@@ -51,6 +55,7 @@ module RobotLab
     def call
       candidates = unpinned_indices(@messages)
       window     = within_token_budget(within_message_limit(candidates), candidates)
+      window     = [window, protected_turns(candidates)].max_by(&:size)
       return @messages if window.size == candidates.size
 
       dropped = candidates - starting_on_user_message(window)
@@ -58,6 +63,14 @@ module RobotLab
     end
 
     private
+
+    # The candidates belonging to the last +keep_turns+ turns; empty when there
+    # is no user message to start a turn. Like the window, a run from the end.
+    def protected_turns(candidates)
+      turn_starts = candidates.select { |idx| @messages[idx].role == :user }
+      first       = turn_starts.last(@keep_turns).first
+      first ? candidates.drop_while { |idx| idx < first } : []
+    end
 
     # The newest +max_messages+ candidates.
     def within_message_limit(candidates)

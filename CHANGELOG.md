@@ -16,13 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `:truncate` strategy (`RobotLab::Truncator`): keeps the newest messages by
   `max_messages:` (non-pinned messages) and/or `max_tokens:` (estimated as characters / 4
   over the whole result). Needs no optional gem. The kept window starts on a user message,
-  so no assistant reply is left without its question. If pinned messages alone exceed
-  `max_tokens`, only they are kept and nothing is raised.
+  so no assistant reply is left without its question. `keep_turns:` always keeps that many
+  of the newest turns; it defaults to 0, and to 1 in auto-compaction, so large tool results
+  cannot push the current exchange out of the history.
 - `:summarize` strategy (`RobotLab::HistorySummarizer`): replaces everything older than the
   last `keep_turns:` turns with one assistant summary message from `summarizer.(text)`.
   Needs no optional gem. Without a summarizer it falls back to `:truncate` and logs a
   warning. A blank summary leaves the history unchanged; repeated passes keep a single
-  rolling summary.
+  rolling summary. Attachments of summarized messages are named in the transcript.
+  `min_messages:` sets how many old messages are worth a summarizer call (default 2; 6 in
+  auto-compaction when pinned messages alone exceed the limit).
 - `RobotLab::HistoryShrinker`, the strategy dispatcher on a plain message array, and
   `RobotLab::HistoryMessages`, the pinned-message rules and token estimate shared by every
   strategy. System messages, tool results and assistant tool-call messages are never

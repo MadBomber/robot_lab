@@ -14,8 +14,8 @@ class RobotLab::HistorySummarizerTest < Minitest::Test
     end
   end
 
-  def summarize(messages, keep_turns: 1, summarizer: @summarizer)
-    RobotLab::HistorySummarizer.new(messages: messages, keep_turns: keep_turns, summarizer: summarizer).call
+  def summarize(messages, keep_turns: 1, summarizer: @summarizer, **)
+    RobotLab::HistorySummarizer.new(messages: messages, keep_turns: keep_turns, summarizer: summarizer, **).call
   end
 
   def test_replaces_old_turns_with_one_assistant_summary_before_the_recent_window
@@ -92,6 +92,30 @@ class RobotLab::HistorySummarizerTest < Minitest::Test
     history = [user_msg(42), assistant_msg("a1"), user_msg("q2"), assistant_msg("a2")]
     summarize(history, keep_turns: 1)
     assert_equal "Assistant: a1", @seen.first
+  end
+
+  def test_attachments_are_named_in_the_transcript
+    file    = RubyLLM::Attachment.new(StringIO.new("data"), filename: "plan.txt")
+    history = [RubyLLM::Message.new(role: :user, content: "see this", attachments: [file]), assistant_msg("a1"),
+               RubyLLM::Message.new(role: :user, content: "", attachments: [file]), assistant_msg("a2"),
+               user_msg("q3"), assistant_msg("a3")]
+    summarize(history, keep_turns: 1)
+
+    assert_equal "User: see this [attachments: plan.txt]\nAssistant: a1\nUser: [attachments: plan.txt]\nAssistant: a2",
+                 @seen.first
+  end
+
+  def test_min_messages_waits_until_enough_messages_have_aged_out
+    history = conversation(3) # 4 messages older than the last turn
+    assert_same history, summarize(history, keep_turns: 1, min_messages: 5)
+    assert_empty @seen
+
+    assert_equal ["You are helpful.", "SUMMARY #1", "q3", "a3"],
+                 contents(summarize(history, keep_turns: 1, min_messages: 4))
+  end
+
+  def test_rejects_invalid_min_messages
+    assert_raises(ArgumentError) { summarize(conversation(3), min_messages: -1) }
   end
 
   def test_blank_or_nil_summary_leaves_history_unchanged_and_warns

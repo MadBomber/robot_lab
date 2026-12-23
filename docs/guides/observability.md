@@ -345,6 +345,8 @@ RobotLab::RunConfig.new(
 
 `:truncate` needs a target. When `compact_options` names neither `max_messages` nor `max_tokens`, the target is **half of the limit that fired** (`compact_at_messages / 2` messages, `compact_at_tokens / 2` tokens, or half of the context-window limit in tokens), so one pass leaves headroom instead of firing again on the next call.
 
+Tool results and other pinned messages can exceed a limit on their own. No strategy can clear the trigger then, so it fires before every LLM call. Two defaults keep that harmless, and `compact_options` can override both: `:truncate` always keeps the newest turn (`keep_turns: 1`), and `:summarize` waits until 6 messages have aged out (`min_messages: 6`) instead of calling the summarizer every time.
+
 `compact_strategy` defaults to `:compress`, which keeps `auto_compact: :context_window` behaving exactly as it did before the other strategies existed.
 
 ### When Compaction Fails
@@ -534,8 +536,8 @@ robot.shrink_history(recent_turns: 3)   # strategy: :compress is the default
 | Strategy | What it does | Options | Needs `classifier`? |
 |----------|--------------|---------|---------------------|
 | `:compress` (default) | Scores old turns for relevance; keeps, summarizes or drops each one. Same as [`compress_history`](#robotcompress_history) | `recent_turns`, `keep_threshold`, `drop_threshold`, `summarizer` | Yes |
-| `:truncate` | Keeps the newest messages, drops the rest unconditionally | `max_messages`, `max_tokens` | No |
-| `:summarize` | Replaces everything older than the last `keep_turns` turns with one summary message | `keep_turns` (default 3), `summarizer` | No |
+| `:truncate` | Keeps the newest messages, drops the rest unconditionally | `max_messages`, `max_tokens`, `keep_turns` (default 0) | No |
+| `:summarize` | Replaces everything older than the last `keep_turns` turns with one summary message | `keep_turns` (default 3), `summarizer`, `min_messages` (default 2) | No |
 
 An unknown strategy, or an option the strategy does not take, raises `ArgumentError`. `shrink_history` returns the robot.
 
@@ -553,7 +555,8 @@ robot.shrink_history(strategy: :truncate, max_messages: 30, max_tokens: 4_000)  
 - `max_tokens` is a budget for the **whole** result, pinned messages included, estimated as `characters / 4`.
 - With both, the stricter limit wins. At least one is required; each must be a non-negative Integer (`0` keeps only the pinned messages).
 - The kept messages are one contiguous run from the end of the history, and that run **starts on a user message**: assistant replies left at its head without the question they answered are dropped too. So `max_messages: 3` on an alternating history keeps 2. If the run contains no user message at all it is kept as is.
-- If the pinned messages alone exceed `max_tokens`, every non-pinned message is dropped and the pinned ones are returned unchanged — the result is then still over budget, and nothing is raised.
+- `keep_turns` is a floor under both limits: the newest `keep_turns` turns are kept even when that exceeds them. It defaults to `0` here and to `1` in auto-compaction.
+- If the pinned messages alone exceed `max_tokens`, every non-pinned message outside `keep_turns` is dropped — the result is then still over budget, and nothing is raised. Large tool results can cause this, so pass `keep_turns: 1` or more to protect the current exchange.
 
 ### Summarization
 
@@ -570,7 +573,8 @@ A turn starts at a user message. The last `keep_turns` turns stay verbatim; ever
 | Situation | Result |
 |-----------|--------|
 | No `summarizer:` | Falls back to `:truncate` keeping `keep_turns × 2` messages, with a logged warning |
-| Fewer than two messages old enough to summarize | No-op; the summarizer is not called |
+| Fewer than `min_messages` (default 2) messages old enough to summarize | No-op; the summarizer is not called |
+| A summarized message has attachments | The files leave the history with the message; the transcript names them, e.g. `User: see this [attachments: plan.txt]` |
 | History already starts with an earlier summary | The earlier summary is folded into the new one once more turns age out, so there is never more than one |
 | Summarizer returns `nil` or blank text | History left unchanged, with a logged warning |
 | Summarizer returns a non-String | Converted with `to_s` |

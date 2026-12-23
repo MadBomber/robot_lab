@@ -497,8 +497,8 @@ result.strategy  # => :truncate — the strategy that actually ran
 | `STRATEGIES` | `[:compress, :truncate, :summarize]` |
 | `call(messages, strategy: :compress, **options)` | Dispatch to the named strategy; returns a `Result` |
 | `compress(messages, recent_turns: 3, keep_threshold: 0.6, drop_threshold: 0.2, summarizer: nil)` | [`HistoryCompressor`](#robotlabhistorycompressor) |
-| `truncate(messages, max_messages: nil, max_tokens: nil)` | [`Truncator`](#robotlabtruncator) |
-| `summarize(messages, keep_turns: 3, summarizer: nil)` | [`HistorySummarizer`](#robotlabhistorysummarizer); with no summarizer, logs a warning and truncates to `keep_turns * 2` messages (`result.strategy` is then `:truncate`) |
+| `truncate(messages, max_messages: nil, max_tokens: nil, keep_turns: 0)` | [`Truncator`](#robotlabtruncator) |
+| `summarize(messages, keep_turns: 3, summarizer: nil, min_messages: 2)` | [`HistorySummarizer`](#robotlabhistorysummarizer); with no summarizer, logs a warning and truncates to `keep_turns * 2` messages (`result.strategy` is then `:truncate`) |
 | `normalize_strategy(strategy)` | Symbol for a Symbol/String strategy; `ArgumentError` for anything else |
 
 `Result` is `Data.define(:messages, :strategy)`.
@@ -511,7 +511,7 @@ The `:truncate` strategy: keep the newest messages, drop the rest. No scoring,
 no summarizing, no optional dependency.
 
 ```ruby
-RobotLab::Truncator.new(messages:, max_messages: nil, max_tokens: nil).call  # => Array
+RobotLab::Truncator.new(messages:, max_messages: nil, max_tokens: nil, keep_turns: 0).call  # => Array
 ```
 
 - At least one limit is required; each must be a non-negative Integer
@@ -519,7 +519,10 @@ RobotLab::Truncator.new(messages:, max_messages: nil, max_tokens: nil).call  # =
 - `max_messages` counts non-pinned messages only.
 - `max_tokens` budgets the whole result (pinned included) using
   `HistoryMessages.estimate_tokens`. When pinned messages alone exceed it, the
-  result is the pinned messages only — still over budget, nothing raised.
+  result is the pinned messages plus the `keep_turns` turns — still over
+  budget, nothing raised.
+- `keep_turns` is a floor under both limits: that many of the newest turns are
+  always kept.
 - The kept messages are a contiguous run from the end, trimmed to start on a
   user message; a run with no user message is kept as is.
 - Pinned messages always survive in their original positions. The input array
@@ -533,19 +536,20 @@ The `:summarize` strategy: replace everything older than the last `keep_turns`
 turns with one summary message. No optional dependency.
 
 ```ruby
-RobotLab::HistorySummarizer.new(messages:, summarizer:, keep_turns: 3).call  # => Array
+RobotLab::HistorySummarizer.new(messages:, summarizer:, keep_turns: 3, min_messages: 2).call  # => Array
 ```
 
-- `summarizer` must respond to `call` and `keep_turns` must be a non-negative
-  Integer (`ArgumentError` otherwise). The fall-back for a missing summarizer
+- `summarizer` must respond to `call`; `keep_turns` and `min_messages` must be
+  non-negative Integers (`ArgumentError` otherwise). The fall-back for a missing summarizer
   lives in `HistoryShrinker.summarize`, not here.
 - A turn starts at a user message. Non-pinned messages before the last
   `keep_turns` turns are rendered one per line as `User: …` / `Assistant: …`
-  and passed to `summarizer`.
+  and passed to `summarizer`. Attachments are named in the transcript
+  (`[attachments: plan.txt]`); the files themselves are not kept.
 - The summary is a `HistoryCompressor::SUMMARY_STRUCT` with role `:assistant`,
   placed where the last summarized message was — directly before the kept turns.
 - Returns the input unchanged, without calling the summarizer, when fewer than
-  two messages are old enough. Returns it unchanged with a logged warning when
+  `min_messages` messages are old enough. Returns it unchanged with a logged warning when
   the summary is `nil` or blank. A summarizer exception propagates.
 
 ---
@@ -561,6 +565,7 @@ and (optionally) `tool_calls`.
 |--------|---------|-------------|
 | `pinned_message?(msg)` | `Boolean` | True for system messages, `:tool` / `:tool_result` messages, assistant messages with tool calls, and assistant messages with nil or blank text. Pinned messages are never removed, summarized or moved |
 | `extract_text(msg)` | `String`, `nil` | String content, or the joined `text` parts of an Array content |
+| `attachment_note(msg)` | `String`, `nil` | `"[attachments: plan.txt]"`-style note for the summarizer's transcript; `nil` when there are none |
 | `message_chars(msg)` | `Integer` | `content.to_s.length` |
 | `estimate_tokens(messages)` | `Integer` | Total characters / `CHARS_PER_TOKEN` (4) — the one token estimate used by truncation and every auto-compaction trigger |
 | `unpinned_indices(messages)` | `Array<Integer>` | Indices a strategy may drop or summarize |
@@ -591,6 +596,8 @@ plan.custom?    # => true when auto_compact is a Proc (run it with plan.call_cus
 |--------|-------------|
 | `FIELDS` | The six `RunConfig` fields it reads: `auto_compact`, `compact_threshold`, `compact_at_messages`, `compact_at_tokens`, `compact_strategy`, `compact_options` |
 | `DEFAULT_THRESHOLD` / `DEFAULT_STRATEGY` / `DEFAULT_CONTEXT_WINDOW` | `0.80` / `:compress` / `200_000` |
+| `TRUNCATE_KEEP_TURNS` | `1` — `keep_turns` for `:truncate` unless `compact_options` sets it |
+| `PINNED_OVER_LIMIT_BATCH` | `6` — `min_messages` for `:summarize` when pinned messages alone exceed the limit that fired, unless `compact_options` sets it |
 | `CompactionPlan.normalize(field, value)` | Coercion and validation `RunConfig` applies when one of those fields is set (strings to symbols, string keys to symbol keys, positive-Integer checks) |
 
 The enabling and precedence rules are in the

@@ -60,8 +60,9 @@ module RobotLab
     end
 
     # @return [Result]
-    def truncate(messages, max_messages: nil, max_tokens: nil)
-      truncated = Truncator.new(messages: messages, max_messages: max_messages, max_tokens: max_tokens).call
+    def truncate(messages, max_messages: nil, max_tokens: nil, keep_turns: 0)
+      truncated = Truncator.new(messages: messages, max_messages: max_messages, max_tokens: max_tokens,
+                                keep_turns: keep_turns).call
       Result.new(messages: truncated, strategy: :truncate)
     end
 
@@ -69,7 +70,8 @@ module RobotLab
     # +keep_turns+ * 2 non-pinned messages, and logs a warning.
     #
     # @return [Result]
-    def summarize(messages, keep_turns: HistorySummarizer::DEFAULT_KEEP_TURNS, summarizer: nil)
+    def summarize(messages, keep_turns: HistorySummarizer::DEFAULT_KEEP_TURNS, summarizer: nil,
+                  min_messages: HistorySummarizer::DEFAULT_MIN_MESSAGES)
       unless summarizer
         RobotLab.config.logger.warn(
           "shrink_history: strategy :summarize needs a summarizer:; falling back to :truncate"
@@ -77,7 +79,8 @@ module RobotLab
         return truncate(messages, max_messages: HistoryMessages.non_negative_integer!(:keep_turns, keep_turns) * 2)
       end
 
-      summarized = HistorySummarizer.new(messages: messages, summarizer: summarizer, keep_turns: keep_turns).call
+      summarized = HistorySummarizer.new(messages: messages, summarizer: summarizer, keep_turns: keep_turns,
+                                         min_messages: min_messages).call
       Result.new(messages: summarized, strategy: :summarize)
     end
   end

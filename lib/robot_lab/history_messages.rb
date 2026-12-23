@@ -60,6 +60,16 @@ module RobotLab
       end
     end
 
+    # Names a message's attachments, which the summary cannot carry over, so
+    # the summarizer at least knows they were there.
+    #
+    # @param msg [Object]
+    # @return [String, nil] e.g. "[attachments: plan.txt]"; nil when there are none
+    def attachment_note(msg)
+      attachments = msg.respond_to?(:attachments) ? Array(msg.attachments) : []
+      "[attachments: #{attachments.map(&:filename).join(', ')}]" if attachments.any?
+    end
+
     # Size of one message in characters, as the token estimate counts it.
     #
     # @param msg [#content]

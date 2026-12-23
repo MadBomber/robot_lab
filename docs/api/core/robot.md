@@ -808,16 +808,16 @@ options are the keywords of the chosen strategy.
 | `strategy:` | Options | Default | Behaviour |
 |-------------|---------|---------|-----------|
 | `:compress` *(default)* | `recent_turns`, `keep_threshold`, `drop_threshold`, `summarizer` | `3`, `0.6`, `0.2`, `nil` | Relevance tiers; identical to [`compress_history`](#compress_history). Needs the `classifier` gem |
-| `:truncate` | `max_messages`, `max_tokens` | `nil`, `nil` — at least one is required | Keep the newest messages, drop the rest. No optional gem |
-| `:summarize` | `keep_turns`, `summarizer` | `3`, `nil` | Replace everything older than the last `keep_turns` turns with one assistant summary message from `summarizer.(text)`. No optional gem |
+| `:truncate` | `max_messages`, `max_tokens`, `keep_turns` | `nil`, `nil` (at least one is required), `0` | Keep the newest messages, drop the rest. No optional gem |
+| `:summarize` | `keep_turns`, `summarizer`, `min_messages` | `3`, `nil`, `2` | Replace everything older than the last `keep_turns` turns with one assistant summary message from `summarizer.(text)`. No optional gem |
 
 `strategy` may be a Symbol or a String.
 
 **Returns:** `self`
 
 **Raises:** `ArgumentError` for an unknown strategy, an option the strategy
-does not take, `:truncate` with neither limit, or a limit / `keep_turns` that
-is not a non-negative Integer. `RobotLab::DependencyError` for `:compress`
+does not take, `:truncate` with neither limit, or a limit / `keep_turns` /
+`min_messages` that is not a non-negative Integer. `RobotLab::DependencyError` for `:compress`
 without the `classifier` gem.
 
 Rules common to every strategy:
@@ -836,8 +836,10 @@ Rules common to every strategy:
 - The kept window is contiguous from the end and starts on a user message —
   leading assistant replies whose user message was dropped are dropped too
   (unless the window holds no user message at all).
-- If pinned messages alone exceed `max_tokens`, all non-pinned messages are
-  dropped and the result stays over budget; nothing is raised.
+- `keep_turns` is a floor under both limits: that many of the newest turns are
+  always kept. Auto-compaction uses `1` unless `compact_options` says otherwise.
+- If pinned messages alone exceed `max_tokens`, all non-pinned messages outside
+  `keep_turns` are dropped and the result stays over budget; nothing is raised.
 
 `:summarize`:
 
@@ -845,7 +847,7 @@ Rules common to every strategy:
 - The summary is one `:assistant` message placed directly before those turns.
 - No `summarizer:` → falls back to `:truncate` (`max_messages: keep_turns * 2`)
   and logs a warning.
-- Fewer than two messages to summarize → no-op, summarizer not called. An
+- Fewer than `min_messages` messages to summarize → no-op, summarizer not called. An
   earlier summary is folded into the next one, so there is at most one.
 - Blank or `nil` summary → history unchanged, warning logged. A non-String
   is converted with `to_s`. An exception from the summarizer propagates and

@@ -129,6 +129,37 @@ class RobotLab::TruncatorTest < Minitest::Test
     assert_equal ["You are helpful.", "q5", "a5"], contents(tight)
   end
 
+  # ── keep_turns ───────────────────────────────────────────────
+
+  def test_keep_turns_protects_the_newest_turns_when_pinned_messages_exceed_the_budget
+    history = [user_msg("q1"), tool_call_msg, tool_result_msg("r" * 400), assistant_msg("a1"),
+               user_msg("q2"), assistant_msg("a2")]
+    result = truncate(history, max_tokens: 10, keep_turns: 1)
+
+    assert_equal [history[1], history[2], history[4], history[5]], result
+  end
+
+  def test_keep_turns_is_a_floor_not_a_limit
+    assert_equal ["You are helpful.", "q3", "a3", "q4", "a4"],
+                 contents(truncate(conversation(4), max_messages: 4, keep_turns: 1))
+    assert_equal ["You are helpful.", "q3", "a3", "q4", "a4"],
+                 contents(truncate(conversation(4), max_messages: 0, keep_turns: 2))
+  end
+
+  def test_keep_turns_beyond_the_history_keeps_every_turn
+    history = conversation(2)
+    assert_same history, truncate(history, max_messages: 0, keep_turns: 5)
+  end
+
+  def test_keep_turns_without_any_user_message_protects_nothing
+    assert_empty truncate([assistant_msg("a1"), assistant_msg("a2")], max_messages: 0, keep_turns: 1)
+  end
+
+  def test_rejects_invalid_keep_turns
+    assert_raises(ArgumentError) { truncate(conversation(1), max_messages: 1, keep_turns: -1) }
+    assert_raises(ArgumentError) { truncate(conversation(1), max_messages: 1, keep_turns: 1.5) }
+  end
+
   # ── validation ───────────────────────────────────────────────
 
   def test_requires_at_least_one_limit

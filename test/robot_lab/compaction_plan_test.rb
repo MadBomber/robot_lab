@@ -110,23 +110,59 @@ class RobotLab::CompactionPlanTest < Minitest::Test
   end
 
   def test_truncate_without_a_target_gets_half_the_fired_limit
-    assert_equal({ max_messages: 2 }, plan_for(compact_at_messages: 5, compact_strategy: :truncate).options)
+    assert_equal({ keep_turns: 1, max_messages: 2 }, plan_for(compact_at_messages: 5, compact_strategy: :truncate).options)
 
     history = [user_msg("x" * 400)]
-    assert_equal({ max_tokens: 25 }, plan_for(history, compact_at_tokens: 50, compact_strategy: :truncate).options)
-    assert_equal({ max_tokens: 40 },
+    assert_equal({ keep_turns: 1, max_tokens: 25 },
+                 plan_for(history, compact_at_tokens: 50, compact_strategy: :truncate).options)
+    assert_equal({ keep_turns: 1, max_tokens: 40 },
                  plan_for(history, window: 100, auto_compact: :context_window, compact_strategy: :truncate).options)
   end
 
   def test_truncate_with_an_explicit_target_is_left_alone
-    plan = plan_for(compact_at_messages: 5, compact_strategy: :truncate, compact_options: { max_tokens: 9 })
-    assert_equal({ max_tokens: 9 }, plan.options)
+    plan = plan_for(compact_at_messages: 5, compact_strategy: :truncate, compact_options: { max_tokens: 9, keep_turns: 0 })
+    assert_equal({ max_tokens: 9, keep_turns: 0 }, plan.options)
   end
 
   def test_default_target_does_not_mutate_the_configured_options
     config = RobotLab::RunConfig.new(compact_at_messages: 5, compact_strategy: :truncate, compact_options: {})
     Plan.for(config: config, messages: conversation(3), context_window: -> { 1 })
     assert_equal({}, config.compact_options)
+  end
+
+  # ── limits that pinned messages alone exceed ─────────────────
+
+  def pinned_heavy(result_size: 10)
+    [user_msg("q1"), tool_call_msg, tool_result_msg("r" * result_size), tool_call_msg, tool_result_msg, assistant_msg("a1")]
+  end
+
+  def test_summarize_batches_when_pinned_messages_alone_exceed_the_limit
+    batch = { min_messages: Plan::PINNED_OVER_LIMIT_BATCH }
+
+    assert_equal batch, plan_for(pinned_heavy, compact_at_messages: 3, compact_strategy: :summarize).options
+    assert_equal batch, plan_for(pinned_heavy(result_size: 400), compact_at_tokens: 50, compact_strategy: :summarize).options
+    assert_equal batch, plan_for(pinned_heavy(result_size: 400), window: 50, auto_compact: :context_window,
+                                                                 compact_strategy: :summarize).options
+  end
+
+  def test_summarize_does_not_batch_when_compaction_can_clear_the_limit
+    assert_equal({}, plan_for(pinned_heavy, compact_at_messages: 4, compact_strategy: :summarize).options)
+  end
+
+  def test_configured_min_messages_wins
+    plan = plan_for(pinned_heavy, compact_at_messages: 3, compact_strategy: :summarize, compact_options: { min_messages: 2 })
+    assert_equal({ min_messages: 2 }, plan.options)
+  end
+
+  # ── Ractors ──────────────────────────────────────────────────
+
+  def test_run_config_can_be_built_in_a_non_main_ractor
+    fields = Ractor.make_shareable({ auto_compact: "none", compact_strategy: "truncate", compact_at_messages: 4,
+                                     compact_options: { "max_messages" => 2 } })
+    built  = Ractor.new(fields) { |given| RobotLab::RunConfig.new(**given).to_h }.value
+
+    assert_equal({ auto_compact: :none, compact_strategy: :truncate, compact_at_messages: 4,
+                   compact_options: { max_messages: 2 } }, built)
   end
 
   # ── normalize ────────────────────────────────────────────────

@@ -300,6 +300,38 @@ class RobotLab::Robot::CompactionTest < Minitest::Test
     assert_equal [:after, :messages, :summarize, 4, nil], RecordingHook.events.last
   end
 
+  def test_large_tool_results_do_not_wipe_out_the_current_exchange
+    robot = robot_with_history(turns: 2, compact_at_tokens: 50, compact_strategy: :truncate)
+    add_tool_exchange(robot)
+    robot.chat.add_message(role: :tool, content: "r" * 1_000, tool_call_id: "call_1")
+    robot.chat.add_message(role: :user, content: "my name is Zed")
+    robot.chat.add_message(role: :assistant, content: "hello Zed")
+
+    2.times { robot.send(:maybe_compact) }
+
+    assert_equal ["my name is Zed", "hello Zed"], texts(robot).last(2)
+    refute_includes texts(robot), "q1"
+  end
+
+  def test_summarizer_is_not_called_every_turn_when_pinned_messages_exceed_the_limit
+    calls = 0
+    count = lambda do |_text|
+      calls += 1
+      "GIST"
+    end
+    robot = robot_with_history(turns: 0, compact_at_messages: 4, compact_strategy: :summarize,
+                               compact_options: { keep_turns: 1, summarizer: count })
+    3.times { |n| add_tool_exchange(robot, id: "call_#{n}") }
+
+    9.times do |n|
+      robot.send(:maybe_compact)
+      robot.chat.add_message(role: :user, content: "n#{n}")
+      robot.chat.add_message(role: :assistant, content: "r#{n}")
+    end
+
+    assert_includes 1..4, calls
+  end
+
   def test_hook_reports_truncate_when_summarize_falls_back
     robot = robot_with_history(turns: 5, compact_at_messages: 8, compact_strategy: :summarize,
                                compact_options: { keep_turns: 1 })

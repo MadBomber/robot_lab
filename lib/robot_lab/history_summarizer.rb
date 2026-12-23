@@ -14,7 +14,8 @@ module RobotLab
   # or moved, so tool call / tool result pairs stay intact.
   #
   # The history is returned unchanged, and the summarizer is NOT called, when
-  # fewer than two messages are old enough to summarize. A lone old message
+  # fewer than +min_messages+ (default two) messages are old enough to
+  # summarize. A lone old message
   # is usually the summary of an earlier pass; later passes fold it into the
   # new summary once more turns have aged out, so a history never accumulates
   # more than one summary message.
@@ -37,17 +38,23 @@ module RobotLab
     # Turns protected by default, matching HistoryCompressor's recent_turns.
     DEFAULT_KEEP_TURNS = 3
 
+    # Fewest old messages worth a summarizer call.
+    DEFAULT_MIN_MESSAGES = 2
+
     # @param messages [Array] full message array (not mutated)
     # @param summarizer [#call] callable(text) -> String
     # @param keep_turns [Integer] most recent turns to keep verbatim
-    # @raise [ArgumentError] if summarizer is not callable or keep_turns is
-    #   not a non-negative Integer
-    def initialize(messages:, summarizer:, keep_turns: DEFAULT_KEEP_TURNS)
+    # @param min_messages [Integer] do nothing until this many messages are old
+    #   enough to summarize; raise it to call the summarizer less often
+    # @raise [ArgumentError] if summarizer is not callable, or keep_turns or
+    #   min_messages is not a non-negative Integer
+    def initialize(messages:, summarizer:, keep_turns: DEFAULT_KEEP_TURNS, min_messages: DEFAULT_MIN_MESSAGES)
       raise ArgumentError, "summarizer must respond to #call" unless summarizer.respond_to?(:call)
 
-      @messages   = messages
-      @summarizer = summarizer
-      @keep_turns = non_negative_integer!(:keep_turns, keep_turns)
+      @messages     = messages
+      @summarizer   = summarizer
+      @keep_turns   = non_negative_integer!(:keep_turns, keep_turns)
+      @min_messages = [non_negative_integer!(:min_messages, min_messages), 1].max
     end
 
     # Execute summarization and return the new message array.
@@ -56,7 +63,7 @@ module RobotLab
     #   otherwise a new array with one summary message
     def call
       old = summarizable_indices
-      return @messages if old.size < 2
+      return @messages if old.size < @min_messages
 
       summary = @summarizer.call(transcript(old)).to_s.strip
       return unchanged_after_blank_summary if summary.empty?
@@ -82,8 +89,8 @@ module RobotLab
     def transcript(indices)
       lines = indices.filter_map do |idx|
         msg  = @messages[idx]
-        text = extract_text(msg)
-        "#{msg.role.to_s.capitalize}: #{text}" if text
+        text = [extract_text(msg), attachment_note(msg)].compact.reject(&:empty?).join(" ")
+        "#{msg.role.to_s.capitalize}: #{text}" unless text.empty?
       end
       lines.join("\n")
     end
