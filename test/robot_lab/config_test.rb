@@ -213,4 +213,23 @@ class RobotLab::ConfigTest < Minitest::Test
   def test_render_template_uses_parameter_defaults
     assert_includes RobotLab.render_template(:configurable), "general"
   end
+
+  # ruby_llm 2.3+ has its own claude_code provider, which needs the user's home.
+  ClaudeCodeSettings = Struct.new(:claude_code_home)
+
+  def test_claude_code_home_defaults_to_the_users_home
+    settings = ClaudeCodeSettings.new
+    RobotLab.config.send(:apply_claude_code_home, settings)
+    assert_equal Dir.home, settings.claude_code_home
+  end
+
+  def test_claude_code_home_set_by_the_app_is_kept
+    settings = ClaudeCodeSettings.new("/home/app")
+    RobotLab.config.send(:apply_claude_code_home, settings)
+    assert_equal "/home/app", settings.claude_code_home
+  end
+
+  def test_claude_code_home_is_skipped_on_older_ruby_llm
+    assert_nil RobotLab.config.send(:apply_claude_code_home, Object.new)
+  end
 end

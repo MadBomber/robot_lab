@@ -103,6 +103,8 @@ module RobotLab
       # Google Vertex AI
       set_if_present(c, :vertexai_project_id, :vertexai_project_id, 'GOOGLE_CLOUD_PROJECT')
       set_if_present(c, :vertexai_location, :vertexai_location, 'GOOGLE_CLOUD_LOCATION')
+
+      apply_claude_code_home(c)
     end
 
     # :reek:UncommunicativeParameterName -- `c` is the RubyLLM config being configured; conventional here.
@@ -112,6 +114,15 @@ module RobotLab
       c.ollama_api_base = ruby_llm.ollama_api_base if ruby_llm.ollama_api_base
       c.gpustack_api_base = ruby_llm.gpustack_api_base if ruby_llm.gpustack_api_base
       c.xai_api_base = ruby_llm.xai_api_base if ruby_llm.xai_api_base
+    end
+
+    # RubyLLM's own claude_code provider (ruby_llm 2.3+) runs Claude Code on the
+    # current user's login and only accepts that user's home directory. Older
+    # ruby_llm versions have no such option. A value the app set is kept.
+    # :reek:UncommunicativeParameterName -- `c` is the RubyLLM config being configured; conventional here.
+    # :reek:ManualDispatch -- the option exists only in ruby_llm 2.3 and later.
+    def apply_claude_code_home(c)
+      c.claude_code_home ||= Dir.home if c.respond_to?(:claude_code_home)
     end
 
     # :reek:UncommunicativeParameterName -- `c` is the RubyLLM config being configured; conventional here.
