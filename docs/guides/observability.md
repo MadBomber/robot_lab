@@ -167,6 +167,10 @@ A call that [asks a question](using-tools.md#asking-the-user-from-a-tool) or wai
 an MCP task counts once, however often it pauses. Doom loop detection counts it the
 same way.
 
+A hook that reports tool calls should check `ctx.paused?` and `ctx.cancelled?` in
+`around_tool_call`: `after_tool_call` fires for neither. See
+[Tool calls that are cancelled](hooks.md#tool-calls-that-are-cancelled).
+
 `max_tool_rounds` can also be supplied via `RunConfig`:
 
 ```ruby

@@ -8,7 +8,8 @@ module RobotLab
     #   execution of MCP tools and plain RubyLLM::Tool instances
     #   (RobotLab::Tool runs them itself in #call),
     #   and turns an MCP transport failure mid-call into an error result so
-    #   the model can recover instead of the run aborting.
+    #   the model can recover instead of the run aborting. A cancelled call
+    #   is raised again after the hooks, so they see it but cannot stop it.
     # - The settlement loop answers what ruby_llm pauses a run for: the
     #   questions in Chat#pending_questions (tool calls that require
     #   approval, MCP input requests, Tool#ask) and long-running MCP tasks. A run never returns half-finished.
@@ -77,11 +78,15 @@ module RobotLab
 
       # Run :tool_call hooks around a chat-executed tool call. Yields to the
       # chat's own execution. Hooks see a paused call as +paused?+; the chat
-      # gets its own marker back untouched.
+      # gets its own marker back untouched. A cancelled call is +cancelled?+ to
+      # hooks and its error is raised again once they are done.
+      #
+      # @raise [RubyLLM::CancelledError] when the call was cancelled
       # :reek:TooManyStatements :reek:FeatureEnvy -- context build, hook wrap and the MCP rescue are one guarded
       #   dispatch that fills the hook context.
       def run_tool_call_hooks(tool, tool_call)
         result  = nil
+        signal  = nil
         context = ToolCallHookContext.new(tool: tool, tool_args: tool_call.arguments, robot: self,
                                           mcp_server: mcp_server_for(tool))
         scope = RobotLab.current_hook_scope || {}
@@ -94,10 +99,15 @@ module RobotLab
 
           context.tool_result = result
           context.tool_error  = mcp_failure_error(result)
+        rescue RubyLLM::CancelledError => e
+          signal = e
+          context.cancelled = true
         rescue RubyLLM::MCP::Error => e
           context.tool_error  = e
           context.tool_result = { error: "#{tool.name}: #{e.message}" }
         end
+        raise signal if signal
+
         context.paused? ? result : context.tool_result
       end
 

@@ -198,6 +198,8 @@ the worker always sees the request its task serves.
 **Failures don't abort the lead.** An unknown worker name, an exhausted
 `max_calls`, or a worker that raises all come back as text the lead can act
 on, and failed delegations are kept in `records` with `error` set.
+A worker that is [cancelled](#cancelled-and-timed-out-calls) has not failed: its
+`RubyLLM::CancelledError` stops the lead's run too, and is not recorded.
 
 **Concurrency.** RubyLLM may run several tool calls from one turn at once.
 Calls to different workers run in parallel; calls to the same worker queue,
@@ -661,6 +663,7 @@ end
 
 `raise_on_error` is per-class and defaults to `false`. Setting it on one class does not affect others.
 It has no effect on a question a tool [asks](#asking-the-user-from-a-tool), which always propagates to the chat.
+Nor does it affect a [cancelled call](#cancelled-and-timed-out-calls).
 
 > [!WARNING]
 > `raise_on_error` does **not** walk the inheritance chain. A subclass of a
@@ -752,6 +755,44 @@ logged as a tool error, whatever `raise_on_error` says. Keep in mind:
 
 Use [`AskUser`](#askuser) when the **model** should decide what to ask, and
 `ask` when the tool knows what it needs.
+
+## Cancelled and Timed-Out Calls
+
+`robot.cancel`, called from another thread, a hook or a tool, stops the run in
+progress: `run` raises `RubyLLM::CancelledError`. A cancellation is not a tool
+error. When one is raised inside a tool, it passes through `RobotLab::Tool#call`
+whatever `raise_on_error` says, is not logged, and the model never sees it.
+
+```ruby
+worker = Thread.new do
+  robot.run("Index the archive", tools: :inherit)
+rescue RubyLLM::CancelledError
+  puts "Stopped."
+end
+
+robot.cancel   # e.g. when the user presses "stop"
+worker.join
+```
+
+- A running tool is not interrupted. The run stops at ruby_llm's next checkpoint,
+  at the latest when the tool returns.
+- The robot can run again afterwards. Tool calls left without a result are
+  closed as unfinished, and any budget reserved for the run is released.
+- Do not rescue the cancellation in `execute`. A broad `rescue => e` catches it, so
+  put `rescue RubyLLM::CancelledError` with a bare `raise` before it.
+- In a network, a cancelled robot is a [failed result](creating-networks.md#pipeline-error-resilience)
+  and the network goes on with its next task.
+- Hooks see the call as `ctx.cancelled?`; see
+  [Tool calls that are cancelled](hooks.md#tool-calls-that-are-cancelled).
+
+**Timeouts** need ruby_llm 2.3 or later; ruby_llm 2.2 has none. There, `timeout 10`
+in the tool class, or `robot.with_tool_options(timeout: 10)`, stops a call the same
+way a cancellation does, but the run goes on: the model is told that the call ran
+past its timeout and may have partly run.
+
+A tool that runs in the Ractor pool cannot raise a cancellation itself: the
+worker passes on only the message, so the model gets an error text. Cancelling the
+robot still stops the run once that call returns.
 
 ## Ractor-Safe Tools
 

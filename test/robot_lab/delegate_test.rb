@@ -111,6 +111,17 @@ class RobotLab::DelegateTest < Minitest::Test
     assert @tool.records.first.failed?
   end
 
+  def test_worker_cancellation_passes_through_and_is_not_recorded
+    stub_failure(@scout, RubyLLM::CancelledError.new)
+
+    assert_raises(RubyLLM::CancelledError) { @tool.call(worker: "scout", task: "look") }
+    assert_empty @tool.records
+    assert_equal 1, @tool.call_count
+
+    stub_reply(@scout, "back")
+    assert_equal "back", @tool.call(worker: "scout", task: "look")
+  end
+
   # ── Call limit ───────────────────────────────────────────
 
   def test_max_calls_stops_further_delegation

@@ -92,30 +92,37 @@ module RobotLab
     # An exception from #execute becomes an error string for the LLM, unless
     # the class sets raise_on_error. A question asked with +ask+ is not an
     # error but a pause: it always propagates, so the chat can put it to
-    # on_input_request and run the call again with the answer.
+    # on_input_request and run the call again with the answer. A cancelled
+    # call is not an error either: RubyLLM::CancelledError and its subclasses
+    # (ruby_llm 2.3 and later stop a call past its +timeout+ with one) always
+    # propagate, so the chat can stop the run or report the timeout.
     #
     # @param tool_call [RubyLLM::ToolCall, nil] the originating tool call (supplied by the chat)
     # @param args [Hash] the tool arguments from the LLM
     # @return [Object] the tool result or an error string
     # @raise [RubyLLM::InputRequiredError] when the tool asks a question nobody has answered yet
+    # @raise [RubyLLM::CancelledError] when the call is cancelled or runs past its timeout
     # :reek:TooManyStatements -- hook-wrapped dispatch with per-error-class handling; the rescue clauses are the method.
     def call(tool_call: nil, **args)
       context = ToolCallHookContext.new(tool: self, tool_args: args, robot: @robot)
-      question = nil
+      signal  = nil
 
       RobotLab::Hooks.run(:tool_call, context, **tool_hook_options) do
         context.tool_result = use_ractor_pool? ? execute_ractor_tool_call(args) : super
       rescue RubyLLM::InputRequiredError => e
-        # Raised again below, outside the hooks, so that an around hook
-        # cannot swallow it or report it as a failure.
-        question = e
+        # This and a cancellation are raised again below, outside the hooks,
+        # so that an around hook cannot swallow them or report a failure.
+        signal = e
         context.paused = true
+      rescue RubyLLM::CancelledError => e
+        signal = e
+        context.cancelled = true
       rescue RobotLab::ToolError => e
         handle_tool_error(context, e)
       rescue StandardError => e
         handle_standard_error(context, e)
       end
-      raise question if question
+      raise signal if signal
 
       context.tool_result
     end

@@ -254,6 +254,17 @@ Fetch.new.call(id: "1")
 Unlike the generic `StandardError` path, the `ToolError` path writes **nothing**
 to the logger. See [Tool#call](core/tool.md#call).
 
+Two ruby_llm errors are never turned into text or logged, whatever `raise_on_error`
+says, because they are signals to the chat and not failures:
+
+| Error | Meaning |
+|-------|---------|
+| `RubyLLM::InputRequiredError` | The tool [asks a question](../guides/using-tools.md#asking-the-user-from-a-tool); the call pauses |
+| `RubyLLM::CancelledError` (and subclasses) | The call was [cancelled](../guides/using-tools.md#cancelled-and-timed-out-calls); `robot.run` raises it. With ruby_llm 2.3 or later a tool timeout uses a subclass, which the chat turns into its timeout message |
+
+Neither inherits from `RobotLab::Error`, so rescue `RubyLLM::CancelledError` by name
+around a `run` that can be cancelled.
+
 ---
 
 ## RobotLab::BudgetExceeded

@@ -146,10 +146,13 @@ module RobotLab
       # A failure here (a missing 'classifier' gem, a raising summarizer, bad
       # compact_options) is logged and skipped: the history stays as it was and
       # the run goes on. An application Proc is not run through here; its
-      # errors propagate, as they always have.
+      # errors propagate, as they always have. So does a cancellation that
+      # reaches the summarizer: it stops the run, not just the compaction.
       # :reek:FeatureEnvy -- recording the outcome on the hook context is this method's job.
       def apply_planned_strategy(plan, ctx)
         ctx.strategy = apply_shrink(plan.strategy, **plan.options)
+      rescue RubyLLM::CancelledError
+        raise
       rescue StandardError => e
         ctx.error = e
         RobotLab.config.logger.warn("[#{@name}] auto_compact: #{e.message}; skipping compaction")

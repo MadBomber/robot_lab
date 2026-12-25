@@ -470,6 +470,8 @@ end
 
 Use `failed?` rather than matching the text. The text of a failed result is still `"Error: <class>: <message>"`, but a robot can also answer with text that starts that way. In a fan-in step, leave out or label the failed results so that an outage is not read as an answer. See [RobotResult: Failure](../api/core/result.md#failure).
 
+A robot that is [cancelled](using-tools.md#cancelled-and-timed-out-calls) during the pipeline is a failed result as well, with `error[:class]` `"RubyLLM::CancelledError"`. The network goes on with the next task.
+
 Each robot's `RobotResult` includes a `duration` field (elapsed seconds) that is set automatically during pipeline execution, even for errored results.
 
 ### Conditional Continuation
