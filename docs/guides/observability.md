@@ -163,6 +163,10 @@ rescue RobotLab::ToolLoopError => e
 end
 ```
 
+A call that [asks a question](using-tools.md#asking-the-user-from-a-tool) or waits for
+an MCP task counts once, however often it pauses. Doom loop detection counts it the
+same way.
+
 `max_tool_rounds` can also be supplied via `RunConfig`:
 
 ```ruby

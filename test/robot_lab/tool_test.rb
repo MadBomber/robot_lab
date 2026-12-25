@@ -383,6 +383,66 @@ class RobotLab::ToolTest < Minitest::Test
     refute klass.raise_on_error?
   end
 
+  # ── Questions (Tool#ask) ──────────────────────────────────────
+
+  class ToolCallRecorder < RobotLab::Hook
+    self.namespace = :global
+    class << self
+      attr_accessor :events
+
+      def before_tool_call(_ctx) = events << [:before]
+
+      def around_tool_call(ctx)
+        yield
+        events << [:around, ctx.paused?, ctx.tool_result, ctx.tool_error]
+      rescue StandardError => e
+        events << [:swallowed, e.class]
+      end
+
+      def after_tool_call(ctx) = events << [:after, ctx.tool_result]
+    end
+  end
+
+  def asking_tool(raise_on_error: false)
+    Class.new(RobotLab::Tool) do
+      self.raise_on_error = raise_on_error
+      def name = 'asker'
+      def execute(**) = ask('Which city?')
+    end.new
+  end
+
+  def test_a_question_passes_through_call_without_being_logged
+    logged = StringIO.new
+    original_logger = RobotLab.config.logger
+    RobotLab.config.logger = Logger.new(logged)
+    [false, true].each do |raise_on_error|
+      error = assert_raises(RubyLLM::InputRequiredError) { asking_tool(raise_on_error:).call }
+      assert_equal ['Which city?'], error.requests.map(&:message)
+    end
+    assert_empty logged.string
+  ensure
+    RobotLab.config.logger = original_logger
+  end
+
+  def test_an_mcp_question_raised_inside_execute_passes_through_call
+    question = RubyLLM::MCP::InputRequest.new('env', { 'mode' => 'form', 'message' => 'Which environment?' })
+    tool = RobotLab::Tool.create(name: 'deploy') do
+      raise RubyLLM::MCP::InputRequiredError.new('deploy', { 'requests' => [question] })
+    end
+
+    assert_raises(RubyLLM::MCP::InputRequiredError) { tool.call }
+  end
+
+  def test_tool_call_hooks_see_a_question_as_a_pause_and_cannot_swallow_it
+    ToolCallRecorder.events = []
+    RobotLab.on(ToolCallRecorder)
+
+    assert_raises(RubyLLM::InputRequiredError) { asking_tool.call }
+    assert_equal [[:before], [:around, true, nil, nil]], ToolCallRecorder.events
+  ensure
+    RobotLab.clear_hooks!
+  end
+
   def test_successful_execute_passes_through
     tool = RobotLab::Tool.create(name: "ok_tool") { |_args| "all good" }
     assert_equal "all good", tool.call

@@ -59,6 +59,8 @@ meaning, and compaction settings on a network `config:` now take effect (see Cha
   without it still load. The `"Error: <class>: <message>"` text is unchanged. The checksum
   of a failed result now includes the error; checksums of successful results do not
   change (#127).
+- `ToolCallHookContext#paused?` tells an `around_tool_call` hook that the call stopped to
+  wait for an answer or an MCP task and will run again (#132).
 - `Robot#unlearn(text)` removes a session learning, so a corrected fact no longer sits next
   to its correction in later prompts. The text is stripped and must match a learning
   exactly; `memory[:learnings]` is updated at the same time. It returns `self`, like
@@ -82,6 +84,11 @@ instead.
   exception from an `auto_compact` Proc still propagates.
 - `auto_compact` given as a String (`"context_window"`, as YAML delivers it) is converted
   to a Symbol.
+- `after_tool_call` no longer fires when an MCP or plain `RubyLLM::Tool` call pauses, only
+  when it finishes. It used to fire on each pause with an internal ruby_llm marker as
+  `tool_result` (#132).
+- A tool call that asks the same question more than 10 times ends the run with
+  `RobotLab::ToolLoopError` instead of asking forever (#132).
 
 ### Security
 
@@ -134,6 +141,15 @@ instead.
   block, which Ractor mode does not run) raises `RobotLab::ConfigurationError`, and two
   tasks whose robots share a name raise `RobotLab::DependencyError` when the installed
   `robot_lab-ractor` can only key by robot name (#117).
+- `ask` in a `RobotLab::Tool` now pauses the call and reaches `on_input_request`, as
+  documented. The question used to be logged as a tool error and returned to the model as
+  text. `RubyLLM::InputRequiredError` passes through `Tool#call` whatever `raise_on_error?`
+  says, and `:tool_call` hooks cannot swallow it. A tool run in the Ractor pool still cannot
+  ask (#132).
+- A tool call that pauses and resumes counts once for `on_tool_call`, `max_tool_rounds` and
+  doom loop detection. Each pause used to count as another call (#132).
+- The warning for a declined question names the tool that asked instead of always saying
+  "MCP input request" (#132).
 
 ## [0.6.4] - 2026-12-16
 

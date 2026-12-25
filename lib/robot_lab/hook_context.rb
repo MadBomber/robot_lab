@@ -90,6 +90,7 @@ module RobotLab
   class ToolCallHookContext < HookContext
     attr_reader :tool, :tool_name, :tool_args, :robot, :mcp_server
     attr_accessor :tool_result, :tool_error
+    attr_writer :paused
 
     # @param mcp_server [RubyLLM::MCP, nil] the server that owns +tool+ when it is an MCP tool
     def initialize(tool:, tool_args:, robot: nil, tool_result: nil, tool_error: nil, mcp_server: nil, **)
@@ -101,6 +102,14 @@ module RobotLab
       @tool_result = tool_result
       @tool_error = tool_error
       @mcp_server = mcp_server
+      @paused = false
+    end
+
+    # @return [Boolean] whether the call stopped to wait for an answer or an
+    #   MCP task instead of finishing. +tool_result+ and +tool_error+ are nil
+    #   then, after_tool_call does not fire, and the call runs again later.
+    def paused?
+      @paused
     end
 
     # @return [Boolean] whether the tool being called comes from an MCP server

@@ -326,6 +326,23 @@ class ToolGuardHook < RobotLab::Hook
 end
 ```
 
+### Tool calls that pause
+
+A tool call can stop to wait: for the answer to a question (`ask` in a tool, an
+MCP input request) or for a long-running MCP task. It runs again from the start
+when it resumes, so its hooks fire like this:
+
+| | Each time the call pauses | When the call finishes |
+|---|---|---|
+| `before_tool_call` | fires | fires |
+| `around_tool_call` | fires; after the block, `ctx.paused?` is `true` and `ctx.tool_result` and `ctx.tool_error` are `nil` | fires; `ctx.paused?` is `false` |
+| `after_tool_call` | does not fire | fires once |
+
+Each execution gets a new context. An around hook that reports results should
+check `ctx.paused?` after the block. It cannot answer or cancel the question by
+setting `ctx.tool_result` afterwards; to keep a tool from asking, do not call the
+block.
+
 ### `on_compaction` — Replacing the Core Strategy
 
 `on_compaction` is a point hook inside the `around_compaction` block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the configured strategy (`compact_strategy`: `:compress`, `:truncate` or `:summarize`).
@@ -429,6 +446,7 @@ Passed to `:tool_call` hooks (`before_tool_call`, `around_tool_call`, `after_too
 | `mcp?` | Boolean | Whether the tool comes from an MCP server |
 | `tool_result` | Object\|nil | Set after the tool executes; readable in `after_tool_call` |
 | `tool_error` | Exception\|nil | Set if the tool raised an exception (for MCP tools, the server failing mid-call; the tool result is then an `{ error: }` Hash) |
+| `paused?` | Boolean | Whether the call stopped to wait for an answer or an MCP task; see [Tool calls that pause](#tool-calls-that-pause) |
 | `metadata` | ExtensionState | |
 
 ### NetworkRunHookContext

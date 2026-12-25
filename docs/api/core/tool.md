@@ -117,7 +117,8 @@ hold:
 3. `RobotLab.extension_loaded?(:ractor)` — i.e. the `robot_lab-ractor` gem is loaded
 
 Otherwise `execute` runs inline on the calling thread. Ractor-safe tools must be
-stateless: they are instantiated fresh inside the worker for each call.
+stateless: they are instantiated fresh inside the worker for each call. They
+cannot use [`ask`](#ask) there: the worker has no chat to pause.
 
 ### Tool.create
 
@@ -291,6 +292,11 @@ T3.new.call   # => "Error (t3): bad"                -- WARN logged
 `" (retryable)"` is appended only for `ToolError`/`MCPError` instances
 constructed with `retryable: true` — see [Retryable Errors](../errors.md#retryable-errors).
 
+A question asked with [`ask`](#ask) is neither: `RubyLLM::InputRequiredError` (and
+its subclass `RubyLLM::MCP::InputRequiredError`) always propagates, whatever
+`raise_on_error` says, and is not logged. The chat pauses the call and the robot
+hands the question to `on_input_request:`.
+
 To propagate exceptions instead of catching them (for critical tools), set `raise_on_error` on the class:
 
 ```ruby
@@ -302,6 +308,23 @@ end
 
 `raise_on_error` applies to **both** paths, is per-class, defaults to `false`, and
 [is not inherited by subclasses](#raise_on_error-raise_on_error).
+
+### ask
+
+```ruby
+answer = ask("Which city?")                                  # => String or nil
+answer = ask("Window or aisle?", choices: %w[window aisle])  # => one of the choices or nil
+agreed = ask("Connect your account", url: "https://...")     # => true or nil
+values = ask("Trip details") { string :city; integer :days } # => Hash or nil
+```
+
+Inherited from `RubyLLM::Tool`; call it inside `execute`. The call pauses, the
+robot's [`on_input_request:`](robot.md#constructor) answers, and `execute` runs
+again from the top with the answer. A declined question returns `nil`. The
+handler answers a question without a block with `{ answer: value }`.
+
+Not available to a [`ractor_safe`](#ractor_safe-ractor_safe) tool that runs in the
+Ractor pool. See [Asking the User from a Tool](../../guides/using-tools.md#asking-the-user-from-a-tool).
 
 ### params_schema
 

@@ -83,12 +83,12 @@ Robot.new(
 | `provider` | `String`, `Symbol`, `nil` | `nil` | LLM provider for local providers (e.g., `:ollama`, `:gpustack`). Automatically sets `assume_model_exists: true` |
 | `mcp` | `Symbol`, `Array` | `:none` | Hierarchical MCP config: `:none`, `:inherit`, or an Array of specs — config Hashes, `RubyLLM::MCP` instances and `RubyLLM::MCP` subclasses, mixed freely (see [MCP](../mcp/index.md)). Specs are not validated here; they are built on `connect_mcp!`, `with_mcp`, or the first run that selects them |
 | `tools` | `Symbol`, `Array` | `:none` | Hierarchical tools config (`:none`, `:inherit`, or tool name **array**). Must be tool *names* (String/Symbol) — `validate_tools_filter!` raises `ArgumentError` for an instance or class, telling you to use `local_tools:` instead. **For a standalone robot, leave this unset at build time**: `tools: :inherit` here resolves against the global parent `:none` and yields an allowlist that matches nothing. Inside a network whose `config:` sets `tools:`, build-time `:inherit` is the correct way to opt in. See [Runtime Tool Filtering](../../guides/using-tools.md#runtime-tool-filtering) |
-| `on_tool_call` | `Proc`, `nil` | `nil` | Callback invoked when a tool is called |
+| `on_tool_call` | `Proc`, `nil` | `nil` | Callback invoked when a tool is called; once per call, also when the call pauses for an answer and resumes |
 | `on_tool_result` | `Proc`, `nil` | `nil` | Callback invoked when a tool returns a result |
 | `on_content` | `Proc`, `nil` | `nil` | Stored streaming callback invoked with each content chunk (see [Streaming](#streaming)) |
 | `tool_approval` | `Symbol`, `nil` | `nil` (= `:deny`) | What to do with tool calls that require approval when no `on_tool_approval` is given: `:deny` refuses them with a warning, `:approve` lets them run |
 | `on_tool_approval` | `Proc`, `nil` | `nil` | Called with each `RubyLLM::ToolCall` that requires approval; a truthy return approves it. Takes precedence over `tool_approval` |
-| `on_input_request` | `Proc`, `nil` | `nil` | Called with each `RubyLLM::Question` a tool call waits on that is not an approval (MCP input requests, `Tool#ask`); return a Hash of field values (or `true` for a URL request) to answer, anything else declines |
+| `on_input_request` | `Proc`, `nil` | `nil` | Called with each `RubyLLM::Question` a tool call waits on that is not an approval (MCP input requests, `ask` in a `RobotLab::Tool` or `RubyLLM::Tool`); return a Hash of field values (`{ answer: value }` for an `ask` without a block, `true` for a URL request) to answer, anything else declines. Without it every question is declined with a warning. See [Asking the User from a Tool](../../guides/using-tools.md#asking-the-user-from-a-tool) |
 | `enable_cache` | `Boolean` | `true` | Whether to enable semantic caching |
 | `bus` | `TypedBus::MessageBus`, `nil` | `nil` | Optional message bus for inter-robot communication |
 | `skills` | `Symbol`, `Array<Symbol>`, `nil` | `nil` | Skill templates to prepend (see [Skills](#skills)) |
@@ -1651,6 +1651,11 @@ Circuit breaker triggered: <N> tool calls exceeded max_tool_rounds (<M>)
 ```
 
 where `N` is the call count that tripped the breaker and `M` is the configured limit.
+
+A call that pauses for an answer or an MCP task and resumes counts once. The
+same error, with the message `Tool '<name>' asked the same question more than 10
+times (<question>)`, stops a call whose answers never reach it, with or without
+`max_tool_rounds`.
 
 ### Recovery after ToolLoopError
 
