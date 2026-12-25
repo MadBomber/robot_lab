@@ -739,9 +739,13 @@ module RobotLab
     # ruby_llm 2.0 callbacks (before_tool_call/after_tool_result) are additive
     # and cannot be removed, so register a single dispatcher per chat that
     # consults the robot's current state. The per-run circuit breaker arms and
-    # disarms a flag instead of swapping callbacks.
+    # disarms a flag instead of swapping callbacks. ruby_llm fires
+    # before_tool_call again when a paused call resumes; that is still the
+    # same call, so it is neither counted nor announced twice.
     def register_chat_callbacks
       @chat.before_tool_call do |tool_call|
+        next if resuming_tool_call?(tool_call)
+
         enforce_circuit_breaker! if @circuit_breaker_armed
         @on_tool_call&.call(tool_call)
       end
@@ -992,6 +996,8 @@ module RobotLab
 
       @chat.define_singleton_method(:execute_tool) do |tool_call|
         result = super(tool_call)
+        next result if ToolCallGating.paused?(result) # tracked once, when the call finishes
+
         detector.track(tool_call.name)
 
         if detector.doom_loop?

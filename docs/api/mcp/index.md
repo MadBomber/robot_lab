@@ -209,10 +209,14 @@ returns:
 |---------|---------|--------|
 | `tool_approval:` | `:deny` | `:approve` lets approval-gated tools run; `:deny` refuses them with a warning and an `{ error: }` result for the model |
 | `on_tool_approval:` | `nil` | Proc receiving a `RubyLLM::ToolCall`; truthy approves. Takes precedence over `tool_approval` |
-| `on_input_request:` | `nil` | Proc receiving a `RubyLLM::Question` (an MCP input request or a `Tool#ask` question); return a Hash of field values to answer a form request, `true` to accept a URL request, anything else declines. Without it, requests are declined |
+| `on_input_request:` | `nil` | Proc receiving a `RubyLLM::Question` (an MCP input request, or a question from `ask` in a `RobotLab::Tool` or `RubyLLM::Tool`); return a Hash of field values to answer a form request (`{ answer: value }` for an `ask` without a block), `true` to accept a URL request, anything else declines. Without it, requests are declined |
 | tasks | | Polled at the task's interval; `RobotLab::MCPError` (`retryable: true`) after `Robot::ToolCallGating::MCP_TASK_TIMEOUT` (300 s) |
 
 All three settings are `Robot.new` keywords and `RunConfig` fields.
+
+A call that asks the same question more than
+`Robot::ToolCallGating::MAX_REPEATED_QUESTIONS` (10) times ends the run with
+`RobotLab::ToolLoopError`.
 
 ## Error Handling
 

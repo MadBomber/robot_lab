@@ -363,6 +363,28 @@ class CriticalTool < RobotLab::Tool
 end
 ```
 
+A tool can also ask the user something with `ask`. The robot's `on_input_request:` answers, and `execute` runs again from the top with the answer; without it, the question is declined and `ask` returns `nil`:
+
+```ruby
+class BookFlight < RobotLab::Tool
+  description "Book a flight"
+  parameter :to, type: "string", description: "Destination"
+
+  def execute(to:)
+    seat = ask("Window or aisle?", choices: %w[window aisle]) or return "No seat chosen."
+    "Booked #{to}, #{seat}"
+  end
+end
+
+robot = RobotLab.build(
+  name: "travel",
+  local_tools: [BookFlight],
+  on_input_request: ->(question) { puts question.message; { answer: $stdin.gets.chomp } }
+)
+```
+
+See [Asking the User from a Tool](https://madbomber.github.io/robot_lab/guides/using-tools/#asking-the-user-from-a-tool).
+
 ## Creating a Robot with Tools
 
 ```ruby

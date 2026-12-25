@@ -199,13 +199,21 @@ The `on_tool_call` and `on_tool_result` callbacks fire during this loop if confi
 
 ```ruby
 def register_chat_callbacks
-  @chat.on_tool_call(&@on_tool_call)     if @on_tool_call
-  @chat.on_tool_result(&@on_tool_result) if @on_tool_result
+  @chat.before_tool_call do |tool_call|
+    next if resuming_tool_call?(tool_call)
+
+    enforce_circuit_breaker! if @circuit_breaker_armed
+    @on_tool_call&.call(tool_call)
+  end
+  @chat.after_tool_result { |result| @on_tool_result&.call(result) }
+  install_tool_hook_bridge
   setup_bus_channel if @bus
 end
 ```
 
-When `max_tool_rounds` is set, `install_circuit_breaker` temporarily wraps `on_tool_call` for the duration of the run and raises `ToolLoopError` once the round count is exceeded; the original callback is restored in `run`'s `ensure` block.
+When `max_tool_rounds` is set, `install_circuit_breaker` arms a counter for the duration of the run, and `enforce_circuit_breaker!` raises `ToolLoopError` once it exceeds the limit; `run`'s `ensure` block disarms it.
+
+A call can also pause: it requires approval, asks a question (`ask`, an MCP input request), or waits for an MCP task. `settle_pending_tool_calls` then decides, answers or waits, and completes the chat again. A call that asked runs again from the start, but `resuming_tool_call?` and the doom loop detector treat it as the same call.
 
 ### 7. Result Construction
 

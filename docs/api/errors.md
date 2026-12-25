@@ -132,6 +132,14 @@ Circuit breaker triggered: <N> tool calls exceeded max_tool_rounds (<M>)
 
 `N` is the call count that tripped the breaker (always `M + 1`); `M` is the configured limit.
 
+It is also raised, with or without `max_tool_rounds:`, when one tool call asks the
+same question more than `Robot::ToolCallGating::MAX_REPEATED_QUESTIONS` (10) times,
+which means its answers never reach it:
+
+```
+Tool '<name>' asked the same question more than 10 times (<question>)
+```
+
 ---
 
 ## RobotLab::ToolNotFoundError

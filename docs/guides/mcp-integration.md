@@ -329,7 +329,8 @@ Proc decides.
 A server may ask for input mid-call: a **form** request lists `fields`, a
 **URL** request asks the user to visit `url`. `on_input_request:` receives the
 `RubyLLM::Question` (ruby_llm 2.2; `RubyLLM::MCP::InputRequest` is an alias for it).
-Questions a plain `RubyLLM::Tool` asks with `Tool#ask` arrive here too:
+Questions a local tool, `RobotLab::Tool` or `RubyLLM::Tool`, asks with `ask` arrive here
+too (see [Asking the User from a Tool](using-tools.md#asking-the-user-from-a-tool)):
 
 ```ruby
 robot = RobotLab.build(
@@ -345,7 +346,9 @@ robot = RobotLab.build(
 
 Return a Hash to answer a form request, `true` to accept a URL request
 (after sending the user to `request.url`), and anything else to decline.
-Without a handler every request is declined, with a warning.
+Without a handler every request is declined, with a warning that names the tool.
+A call that asks the same question more than 10 times ends the run with
+`RobotLab::ToolLoopError`.
 
 ### Long-running tasks
 
@@ -449,7 +452,8 @@ RobotLab.on(ToolAudit)
 `ctx.mcp_server` is `nil` (and `ctx.mcp?` false) for local tools.
 `robot.mcp_server_for(tool)` answers the same question outside a hook. The
 `on_tool_call:` / `on_tool_result:` callbacks fire for MCP tools as for any
-other.
+other. A call that waits for input or a task runs again when it resumes; see
+[Tool calls that pause](hooks.md#tool-calls-that-pause).
 
 A server failing mid-call (it went away, a transport timeout, a JSON-RPC
 error) does not abort the run. ruby_llm 2.2 catches the failure itself and the

@@ -660,6 +660,7 @@ end
 ```
 
 `raise_on_error` is per-class and defaults to `false`. Setting it on one class does not affect others.
+It has no effect on a question a tool [asks](#asking-the-user-from-a-tool), which always propagates to the chat.
 
 > [!WARNING]
 > `raise_on_error` does **not** walk the inheritance chain. A subclass of a
@@ -699,6 +700,58 @@ class FetchResource < RobotLab::Tool
   # Any other StandardError is still caught by the automatic handler
 end
 ```
+
+## Asking the User from a Tool
+
+A tool can stop in the middle of its work and ask with `ask`, inherited from
+`RubyLLM::Tool`. The robot's `on_input_request:` answers:
+
+```ruby
+class BookFlight < RobotLab::Tool
+  description "Book a flight"
+  parameter :to, type: "string", description: "Destination"
+
+  def execute(to:)
+    seat = ask("Window or aisle?", choices: %w[window aisle]) or return "No seat chosen."
+    Flights.book!(to, seat: seat)
+  end
+end
+
+robot = RobotLab.build(
+  name: "travel",
+  local_tools: [BookFlight],
+  on_input_request: lambda { |question|
+    puts question.message         # Window or aisle?
+    { answer: $stdin.gets.chomp } # a question without a block has one field, "answer"
+  }
+)
+
+robot.run("Book me a flight to Lisbon", tools: :inherit)
+```
+
+Return a Hash of field values, `true` to accept a question with a `url:`, or
+anything else to decline. When a question is declined, `ask` returns `nil`.
+Without `on_input_request:` every question is declined, with a warning.
+
+A question is a pause, not an error. It is never turned into error text or
+logged as a tool error, whatever `raise_on_error` says. Keep in mind:
+
+- **`execute` runs again from the top** once the answer is there, and this time
+  `ask` returns it. Ask first, then act, so nothing happens twice.
+- The paused call stays one call: `on_tool_call`, `on_tool_result`,
+  `max_tool_rounds` and doom loop detection count it once. For hooks, see
+  [Tool calls that pause](hooks.md#tool-calls-that-pause).
+- Called outside a chat (`BookFlight.new.call(to: "Lisbon")`), a tool that asks
+  raises `RubyLLM::InputRequiredError`.
+- A [Ractor-safe tool](#ractor-safe-tools) cannot ask while the
+  `robot_lab-ractor` gem is loaded: the worker has no chat to pause, so the
+  model gets an error text instead.
+- A tool that calls another tool's `#call` does not pass answers on to it. If
+  the inner tool asks, the question comes back every time, and the run ends with
+  `RobotLab::ToolLoopError` after 10 rounds. Ask in the outer tool instead.
+
+Use [`AskUser`](#askuser) when the **model** should decide what to ask, and
+`ask` when the tool knows what it needs.
 
 ## Ractor-Safe Tools
 
