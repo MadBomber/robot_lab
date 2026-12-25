@@ -2419,6 +2419,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unlearn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unlearn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#learnings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4403,6 +4414,17 @@
     <span class="md-ellipsis">
       
         learn
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unlearn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unlearn
       
     </span>
   </a>
@@ -6805,42 +6827,81 @@ example the <code>robot_lab-durable</code> extension — to repopulate it.</p>
 </tbody>
 </table>
 <p><strong>Returns:</strong> <code>self</code></p>
+<h3 id="unlearn">unlearn<a class="headerlink" href="#unlearn" title="Permanent link">&para;</a></h3>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-89-1"><a id="__codelineno-89-1" name="__codelineno-89-1" href="#__codelineno-89-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">unlearn</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span id="__span-89-2"><a id="__codelineno-89-2" name="__codelineno-89-2" href="#__codelineno-89-2"></a><span class="c1"># =&gt; self</span>
+</span></code></pre></div>
+<p>Remove a learning, for example one that turned out to be wrong. <code>learn</code> only
+replaces a learning when the new text contains the old one, which a correction
+rarely does.</p>
+<ul>
+<li>The text is stripped, then must equal the whole learning. A substring of a learning does not match.</li>
+<li><code>memory[:learnings]</code> is updated at the same time. After the last learning is removed it holds an empty array.</li>
+<li>When nothing matches, neither the learnings nor memory is changed.</li>
+</ul>
+<p>Use <code>unlearn</code> rather than <code>robot.learnings.delete(text)</code>, which leaves the old
+text in <code>memory[:learnings]</code>.</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-90-1"><a id="__codelineno-90-1" name="__codelineno-90-1" href="#__codelineno-90-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"Deploys happen on Tuesdays"</span><span class="p">)</span>
+</span><span id="__span-90-2"><a id="__codelineno-90-2" name="__codelineno-90-2" href="#__codelineno-90-2"></a><span class="n">robot</span><span class="o">.</span><span class="n">unlearn</span><span class="p">(</span><span class="s2">"Deploys happen on Tuesdays"</span><span class="p">)</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"Deploys happen on Fridays"</span><span class="p">)</span>
+</span><span id="__span-90-3"><a id="__codelineno-90-3" name="__codelineno-90-3" href="#__codelineno-90-3"></a><span class="n">robot</span><span class="o">.</span><span class="n">learnings</span><span class="w">  </span><span class="c1"># =&gt; ["Deploys happen on Fridays"]</span>
+</span></code></pre></div>
+<p>Later prompts omit the learning. Messages already in the chat history still
+contain it, because learnings are injected into the user message of each run.
+<code>unlearn</code> does not fire any hook.</p>
+<p><strong>Parameters:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td><code>String</code></td>
+<td>The learning to remove</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Returns:</strong> <code>self</code>, whether or not a learning was removed</p>
 <h3 id="learnings">learnings<a class="headerlink" href="#learnings" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-89-1"><a id="__codelineno-89-1" name="__codelineno-89-1" href="#__codelineno-89-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">learnings</span>
-</span><span id="__span-89-2"><a id="__codelineno-89-2" name="__codelineno-89-2" href="#__codelineno-89-2"></a><span class="c1"># =&gt; Array&lt;String&gt;</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-91-1"><a id="__codelineno-91-1" name="__codelineno-91-1" href="#__codelineno-91-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">learnings</span>
+</span><span id="__span-91-2"><a id="__codelineno-91-2" name="__codelineno-91-2" href="#__codelineno-91-2"></a><span class="c1"># =&gt; Array&lt;String&gt;</span>
 </span></code></pre></div>
 <p>Returns the list of accumulated learning strings in insertion order.</p>
 <h3 id="how-learnings-are-injected">How Learnings Are Injected<a class="headerlink" href="#how-learnings-are-injected" title="Permanent link">&para;</a></h3>
 <p>When learnings are present, each <code>run(message)</code> prepends them to the message before sending to the LLM:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-90-1"><a id="__codelineno-90-1" name="__codelineno-90-1" href="#__codelineno-90-1"></a>LEARNINGS FROM PREVIOUS RUNS:
-</span><span id="__span-90-2"><a id="__codelineno-90-2" name="__codelineno-90-2" href="#__codelineno-90-2"></a>- This codebase prefers map/collect over manual array accumulation
-</span><span id="__span-90-3"><a id="__codelineno-90-3" name="__codelineno-90-3" href="#__codelineno-90-3"></a>- Explicit nil comparisons appear frequently here
-</span><span id="__span-90-4"><a id="__codelineno-90-4" name="__codelineno-90-4" href="#__codelineno-90-4"></a>
-</span><span id="__span-90-5"><a id="__codelineno-90-5" name="__codelineno-90-5" href="#__codelineno-90-5"></a>&lt;original user message&gt;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-92-1"><a id="__codelineno-92-1" name="__codelineno-92-1" href="#__codelineno-92-1"></a>LEARNINGS FROM PREVIOUS RUNS:
+</span><span id="__span-92-2"><a id="__codelineno-92-2" name="__codelineno-92-2" href="#__codelineno-92-2"></a>- This codebase prefers map/collect over manual array accumulation
+</span><span id="__span-92-3"><a id="__codelineno-92-3" name="__codelineno-92-3" href="#__codelineno-92-3"></a>- Explicit nil comparisons appear frequently here
+</span><span id="__span-92-4"><a id="__codelineno-92-4" name="__codelineno-92-4" href="#__codelineno-92-4"></a>
+</span><span id="__span-92-5"><a id="__codelineno-92-5" name="__codelineno-92-5" href="#__codelineno-92-5"></a>&lt;original user message&gt;
 </span></code></pre></div>
 <p><strong>Example:</strong></p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-91-1"><a id="__codelineno-91-1" name="__codelineno-91-1" href="#__codelineno-91-1"></a><span class="n">reviewer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">.</span><span class="n">build</span><span class="p">(</span>
-</span><span id="__span-91-2"><a id="__codelineno-91-2" name="__codelineno-91-2" href="#__codelineno-91-2"></a><span class="w">  </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"reviewer"</span><span class="p">,</span>
-</span><span id="__span-91-3"><a id="__codelineno-91-3" name="__codelineno-91-3" href="#__codelineno-91-3"></a><span class="w">  </span><span class="ss">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="s2">"You are a Ruby code reviewer."</span>
-</span><span id="__span-91-4"><a id="__codelineno-91-4" name="__codelineno-91-4" href="#__codelineno-91-4"></a><span class="p">)</span>
-</span><span id="__span-91-5"><a id="__codelineno-91-5" name="__codelineno-91-5" href="#__codelineno-91-5"></a>
-</span><span id="__span-91-6"><a id="__codelineno-91-6" name="__codelineno-91-6" href="#__codelineno-91-6"></a><span class="c1"># Run 1 — no learnings yet</span>
-</span><span id="__span-91-7"><a id="__codelineno-91-7" name="__codelineno-91-7" href="#__codelineno-91-7"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Review snippet A"</span><span class="p">)</span>
-</span><span id="__span-91-8"><a id="__codelineno-91-8" name="__codelineno-91-8" href="#__codelineno-91-8"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"Prefer map/collect over manual accumulation"</span><span class="p">)</span>
-</span><span id="__span-91-9"><a id="__codelineno-91-9" name="__codelineno-91-9" href="#__codelineno-91-9"></a>
-</span><span id="__span-91-10"><a id="__codelineno-91-10" name="__codelineno-91-10" href="#__codelineno-91-10"></a><span class="c1"># Run 2 — learning injected automatically</span>
-</span><span id="__span-91-11"><a id="__codelineno-91-11" name="__codelineno-91-11" href="#__codelineno-91-11"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Review snippet B"</span><span class="p">)</span>
-</span><span id="__span-91-12"><a id="__codelineno-91-12" name="__codelineno-91-12" href="#__codelineno-91-12"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"Avoid explicit nil comparisons"</span><span class="p">)</span>
-</span><span id="__span-91-13"><a id="__codelineno-91-13" name="__codelineno-91-13" href="#__codelineno-91-13"></a>
-</span><span id="__span-91-14"><a id="__codelineno-91-14" name="__codelineno-91-14" href="#__codelineno-91-14"></a><span class="c1"># Run 3 — both learnings injected</span>
-</span><span id="__span-91-15"><a id="__codelineno-91-15" name="__codelineno-91-15" href="#__codelineno-91-15"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Review snippet C"</span><span class="p">)</span>
-</span><span id="__span-91-16"><a id="__codelineno-91-16" name="__codelineno-91-16" href="#__codelineno-91-16"></a>
-</span><span id="__span-91-17"><a id="__codelineno-91-17" name="__codelineno-91-17" href="#__codelineno-91-17"></a><span class="nb">puts</span><span class="w"> </span><span class="n">reviewer</span><span class="o">.</span><span class="n">learnings</span><span class="o">.</span><span class="n">size</span><span class="w">  </span><span class="c1"># =&gt; 2</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-93-1"><a id="__codelineno-93-1" name="__codelineno-93-1" href="#__codelineno-93-1"></a><span class="n">reviewer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">.</span><span class="n">build</span><span class="p">(</span>
+</span><span id="__span-93-2"><a id="__codelineno-93-2" name="__codelineno-93-2" href="#__codelineno-93-2"></a><span class="w">  </span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"reviewer"</span><span class="p">,</span>
+</span><span id="__span-93-3"><a id="__codelineno-93-3" name="__codelineno-93-3" href="#__codelineno-93-3"></a><span class="w">  </span><span class="ss">system_prompt</span><span class="p">:</span><span class="w"> </span><span class="s2">"You are a Ruby code reviewer."</span>
+</span><span id="__span-93-4"><a id="__codelineno-93-4" name="__codelineno-93-4" href="#__codelineno-93-4"></a><span class="p">)</span>
+</span><span id="__span-93-5"><a id="__codelineno-93-5" name="__codelineno-93-5" href="#__codelineno-93-5"></a>
+</span><span id="__span-93-6"><a id="__codelineno-93-6" name="__codelineno-93-6" href="#__codelineno-93-6"></a><span class="c1"># Run 1 — no learnings yet</span>
+</span><span id="__span-93-7"><a id="__codelineno-93-7" name="__codelineno-93-7" href="#__codelineno-93-7"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Review snippet A"</span><span class="p">)</span>
+</span><span id="__span-93-8"><a id="__codelineno-93-8" name="__codelineno-93-8" href="#__codelineno-93-8"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"Prefer map/collect over manual accumulation"</span><span class="p">)</span>
+</span><span id="__span-93-9"><a id="__codelineno-93-9" name="__codelineno-93-9" href="#__codelineno-93-9"></a>
+</span><span id="__span-93-10"><a id="__codelineno-93-10" name="__codelineno-93-10" href="#__codelineno-93-10"></a><span class="c1"># Run 2 — learning injected automatically</span>
+</span><span id="__span-93-11"><a id="__codelineno-93-11" name="__codelineno-93-11" href="#__codelineno-93-11"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Review snippet B"</span><span class="p">)</span>
+</span><span id="__span-93-12"><a id="__codelineno-93-12" name="__codelineno-93-12" href="#__codelineno-93-12"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"Avoid explicit nil comparisons"</span><span class="p">)</span>
+</span><span id="__span-93-13"><a id="__codelineno-93-13" name="__codelineno-93-13" href="#__codelineno-93-13"></a>
+</span><span id="__span-93-14"><a id="__codelineno-93-14" name="__codelineno-93-14" href="#__codelineno-93-14"></a><span class="c1"># Run 3 — both learnings injected</span>
+</span><span id="__span-93-15"><a id="__codelineno-93-15" name="__codelineno-93-15" href="#__codelineno-93-15"></a><span class="n">reviewer</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"Review snippet C"</span><span class="p">)</span>
+</span><span id="__span-93-16"><a id="__codelineno-93-16" name="__codelineno-93-16" href="#__codelineno-93-16"></a>
+</span><span id="__span-93-17"><a id="__codelineno-93-17" name="__codelineno-93-17" href="#__codelineno-93-17"></a><span class="nb">puts</span><span class="w"> </span><span class="n">reviewer</span><span class="o">.</span><span class="n">learnings</span><span class="o">.</span><span class="n">size</span><span class="w">  </span><span class="c1"># =&gt; 2</span>
 </span></code></pre></div>
 <h3 id="deduplication-example">Deduplication Example<a class="headerlink" href="#deduplication-example" title="Permanent link">&para;</a></h3>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-92-1"><a id="__codelineno-92-1" name="__codelineno-92-1" href="#__codelineno-92-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"avoid using puts"</span><span class="p">)</span>
-</span><span id="__span-92-2"><a id="__codelineno-92-2" name="__codelineno-92-2" href="#__codelineno-92-2"></a><span class="n">robot</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"avoid using puts and p in production code"</span><span class="p">)</span>
-</span><span id="__span-92-3"><a id="__codelineno-92-3" name="__codelineno-92-3" href="#__codelineno-92-3"></a><span class="c1"># =&gt; broader learning replaces narrower; robot.learnings.size == 1</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-94-1"><a id="__codelineno-94-1" name="__codelineno-94-1" href="#__codelineno-94-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"avoid using puts"</span><span class="p">)</span>
+</span><span id="__span-94-2"><a id="__codelineno-94-2" name="__codelineno-94-2" href="#__codelineno-94-2"></a><span class="n">robot</span><span class="o">.</span><span class="n">learn</span><span class="p">(</span><span class="s2">"avoid using puts and p in production code"</span><span class="p">)</span>
+</span><span id="__span-94-3"><a id="__codelineno-94-3" name="__codelineno-94-3" href="#__codelineno-94-3"></a><span class="c1"># =&gt; broader learning replaces narrower; robot.learnings.size == 1</span>
 </span></code></pre></div>
 <h2 id="runnable-protocol">Runnable Protocol<a class="headerlink" href="#runnable-protocol" title="Permanent link">&para;</a></h2>
 <p><code>Robot</code> includes <code>RobotLab::Runnable</code>, the shared interface it has in common with <code>Network</code> — see <a href="../../../architecture/core-concepts/#runnable-protocol">Runnable Protocol</a> for the full picture. For a single robot:</p>

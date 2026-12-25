@@ -3876,7 +3876,7 @@ per-API-call instrumentation, <code>:tool_call</code> hooks are the only per-rou
 the hook system exposes.</p>
 </blockquote>
 <p>Compaction hooks fire at most once per <code>run</code> — they live inside the same single <code>llm_generation</code> block — and only when an auto-compaction trigger actually fires (a message, token or context-window threshold, or a custom <code>Proc</code>). They do not fire on every <code>run</code> invocation.</p>
-<p>The <code>:learn</code> family fires synchronously inside <code>robot.learn(text)</code>, once per call. Hooks do not fire when <code>text</code> is blank.</p>
+<p>The <code>:learn</code> family fires synchronously inside <code>robot.learn(text)</code>, once per call. Hooks do not fire when <code>text</code> is blank. <code>robot.unlearn(text)</code> does not fire any hook.</p>
 <hr />
 <h2 id="handler-classes">Handler Classes<a class="headerlink" href="#handler-classes" title="Permanent link">&para;</a></h2>
 <p>All hook logic is implemented as a subclass of <code>RobotLab::Hook</code>. Lifecycle callbacks are defined as <code>class &lt;&lt; self</code> methods — one method per hook name. Any method that is not defined is silently skipped when that hook fires.</p>
