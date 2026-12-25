@@ -493,6 +493,32 @@ module RobotLab
       self
     end
 
+    # Remove a learning from this robot's accumulation store.
+    #
+    # The text is stripped as #learn does, then compared for exact equality.
+    # Unlike #learn there is no substring matching, so unrelated learnings are
+    # never removed. The copy in memory under :learnings is updated at the same
+    # time; removing the last learning leaves an empty list there. When nothing
+    # matches, neither the learnings nor memory is touched.
+    #
+    # Later prompts omit the learning. Messages already in the chat history
+    # are not rewritten. No hook fires.
+    #
+    # @example Correct a fact that turned out to be wrong
+    #   robot.learn("Deploys happen on Tuesdays")
+    #   robot.unlearn("Deploys happen on Tuesdays")
+    #        .learn("Deploys happen on Fridays")
+    #
+    # @param text [String] the learning to remove
+    # @return [self] whether or not a learning was removed
+    # @see #learn
+    def unlearn(text)
+      removed = @learnings.delete(text.to_s.strip)
+      @memory.set(:learnings, @learnings.dup) if removed
+
+      self
+    end
+
     # Reset cumulative token counters to zero.
     #
     # @return [self]

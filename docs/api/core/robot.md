@@ -1735,6 +1735,42 @@ Learnings are written to the robot's own memory under `memory[:learnings]`.
 
 **Returns:** `self`
 
+### unlearn
+
+```ruby
+robot.unlearn(text)
+# => self
+```
+
+Remove a learning, for example one that turned out to be wrong. `learn` only
+replaces a learning when the new text contains the old one, which a correction
+rarely does.
+
+- The text is stripped, then must equal the whole learning. A substring of a learning does not match.
+- `memory[:learnings]` is updated at the same time. After the last learning is removed it holds an empty array.
+- When nothing matches, neither the learnings nor memory is changed.
+
+Use `unlearn` rather than `robot.learnings.delete(text)`, which leaves the old
+text in `memory[:learnings]`.
+
+```ruby
+robot.learn("Deploys happen on Tuesdays")
+robot.unlearn("Deploys happen on Tuesdays").learn("Deploys happen on Fridays")
+robot.learnings  # => ["Deploys happen on Fridays"]
+```
+
+Later prompts omit the learning. Messages already in the chat history still
+contain it, because learnings are injected into the user message of each run.
+`unlearn` does not fire any hook.
+
+**Parameters:**
+
+| Name | Type | Description |
+|------|------|-------------|
+| `text` | `String` | The learning to remove |
+
+**Returns:** `self`, whether or not a learning was removed
+
 ### learnings
 
 ```ruby

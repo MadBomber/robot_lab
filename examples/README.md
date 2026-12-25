@@ -327,7 +327,7 @@ Guards against runaway tool call loops using `max_tool_rounds:`. A step processo
 
 ### 21 — Learning Accumulation Loop
 
-Builds up cross-run observations with `robot.learn(text)`. A code reviewer accumulates one key insight after each review. On subsequent runs, learnings are automatically prepended to the user message as a "LEARNINGS FROM PREVIOUS RUNS:" block. Demonstrates bidirectional substring deduplication (broader learnings replace narrower ones), the `robot.learnings` accessor, and how learnings survive a robot rebuild via the shared `Memory` object.
+Builds up cross-run observations with `robot.learn(text)`. A code reviewer accumulates one key insight after each review. On subsequent runs, learnings are automatically prepended to the user message as a "LEARNINGS FROM PREVIOUS RUNS:" block. Demonstrates bidirectional substring deduplication (broader learnings replace narrower ones), correcting a wrong learning with `robot.unlearn(text)`, the `robot.learnings` accessor, and how learnings survive a robot rebuild via the shared `Memory` object.
 
 **Requires:** Ollama
 
