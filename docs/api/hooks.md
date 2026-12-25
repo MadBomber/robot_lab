@@ -195,7 +195,8 @@ RobotLab::Hooks.run(family, context, registries:, per_run_hooks: nil) { core_wor
 Execute a full hook family around a block. In order: every `before_<family>`,
 then the `around_<family>` chain wrapping the block, then
 [`set_result`](#set_result), then every `after_<family>`. A tool call that
-[paused](../guides/hooks.md#tool-calls-that-pause) skips `after_tool_call`.
+[paused](../guides/hooks.md#tool-calls-that-pause) or was
+[cancelled](../guides/hooks.md#tool-calls-that-are-cancelled) skips `after_tool_call`.
 
 | Name | Type | Description |
 |------|------|-------------|
@@ -370,6 +371,7 @@ name comes from the hook method names, not from `event`.
 | `tool_result` | rw | The result. Assign it in `around_tool_call` **without** calling the block to block a tool |
 | `tool_error` | rw | Set by `Tool#call` when `execute` raised, or by the robot's tool-call bridge when the server failed an MCP tool call (a `RobotLab::MCPError`, or the `RubyLLM::MCP::Error` ruby_llm re-raised; the result is then `{ error: }`) |
 | `paused?` | w (`paused=`) | `true` after the block when the call stopped to wait for an answer or an MCP task. Set by `Tool#call` and the tool-call bridge |
+| `cancelled?` | w (`cancelled=`) | `true` after the block when `RubyLLM::CancelledError` or a subclass stopped the call. Set by `Tool#call` and the tool-call bridge |
 
 #### NetworkRunHookContext (`event: :network_run`)
 

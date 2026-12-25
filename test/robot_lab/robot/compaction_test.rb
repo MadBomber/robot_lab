@@ -359,6 +359,16 @@ class RobotLab::Robot::CompactionTest < Minitest::Test
     assert_equal [:after, :messages, :summarize, 11, "llm down"], RecordingHook.events.last
   end
 
+  def test_a_cancelled_summarizer_stops_the_run_instead_of_being_skipped
+    robot = robot_with_history(turns: 5, compact_at_messages: 8, compact_strategy: :summarize,
+                               compact_options: { summarizer: ->(_t) { raise RubyLLM::CancelledError } })
+
+    log = capture_log { assert_raises(RubyLLM::CancelledError) { robot.run("q6") } }
+
+    assert_empty log
+    assert_equal 10, texts(robot).size
+  end
+
   def test_invalid_compact_options_are_logged_and_skipped
     robot = robot_with_history(turns: 5, compact_at_messages: 8, compact_strategy: :truncate,
                                compact_options: { max_messages: -2 })

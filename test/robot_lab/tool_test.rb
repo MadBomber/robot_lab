@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "timeout"
 
 class RobotLab::ToolTest < Minitest::Test
   # ── Subclass pattern ──────────────────────────────────────────
@@ -439,6 +440,43 @@ class RobotLab::ToolTest < Minitest::Test
 
     assert_raises(RubyLLM::InputRequiredError) { asking_tool.call }
     assert_equal [[:before], [:around, true, nil, nil]], ToolCallRecorder.events
+  ensure
+    RobotLab.clear_hooks!
+  end
+
+  # ── Cancellation ──────────────────────────────────────────────
+
+  def raising_tool(error, raise_on_error: false)
+    RobotLab::Tool.create(name: 'slow') { raise error }.tap { it.class.raise_on_error = raise_on_error }
+  end
+
+  def test_a_cancellation_passes_through_call_without_being_logged
+    logged = StringIO.new
+    original_logger = RobotLab.config.logger
+    RobotLab.config.logger = Logger.new(logged)
+    subclass = Class.new(RubyLLM::CancelledError)
+    [RubyLLM::CancelledError, subclass].product([false, true]).each do |error_class, raise_on_error|
+      assert_raises(error_class) { raising_tool(error_class.new, raise_on_error:).call }
+    end
+    assert_empty logged.string
+  ensure
+    RobotLab.config.logger = original_logger
+  end
+
+  # How ruby_llm 2.3 stops a call past its timeout; works on every version.
+  def test_a_call_interrupted_with_a_cancellation_subclass_raises_it
+    expiry = Class.new(RubyLLM::CancelledError)
+    tool   = RobotLab::Tool.create(name: 'slow') { sleep 5 }
+
+    assert_raises(expiry) { Timeout.timeout(0.05, expiry) { tool.call } }
+  end
+
+  def test_tool_call_hooks_see_a_cancellation_and_cannot_swallow_it
+    ToolCallRecorder.events = []
+    RobotLab.on(ToolCallRecorder)
+
+    assert_raises(RubyLLM::CancelledError) { raising_tool(RubyLLM::CancelledError.new).call }
+    assert_equal [[:before], [:around, false, nil, nil]], ToolCallRecorder.events
   ensure
     RobotLab.clear_hooks!
   end

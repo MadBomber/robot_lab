@@ -37,6 +37,21 @@ class RobotLab::HookContextTest < Minitest::Test
     assert_equal false, context.to_h[:handled?]
   end
 
+  def test_a_tool_call_is_unfinished_when_paused_or_cancelled
+    context = RobotLab::ToolCallHookContext.new(tool: :t, tool_args: {})
+    refute context.cancelled?
+    refute RobotLab::Hooks.unfinished?(context)
+
+    context.cancelled = true
+    assert context.to_h[:cancelled?]
+    assert RobotLab::Hooks.unfinished?(context)
+
+    context.cancelled = false
+    context.paused = true
+    assert RobotLab::Hooks.unfinished?(context)
+    refute RobotLab::Hooks.unfinished?(RobotLab::HookContext.new(event: :x))
+  end
+
   def test_snapshot_readers_on_base_class
     assert_equal %i[event metadata], RobotLab::HookContext.snapshot_readers
   end

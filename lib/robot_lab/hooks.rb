@@ -15,7 +15,7 @@ module RobotLab
       call_all(before, :"before_#{family}", context)
       result = call_around(around, :"around_#{family}", context, &)
       set_result(context, family, result)
-      call_all(after, :"after_#{family}", context) unless paused?(context)
+      call_all(after, :"after_#{family}", context) unless unfinished?(context)
       result
     rescue Exception => e # rubocop:disable Lint/RescueException
       context.error = e if context.respond_to?(:error=)
@@ -23,10 +23,11 @@ module RobotLab
       raise
     end
 
-    # A tool call that waits for an answer has not finished; its after hooks
-    # fire when it runs again and does.
-    def paused?(context)
-      context.respond_to?(:paused?) && context.paused?
+    # Whether the call behind +context+ stopped without a result, so its after
+    # hooks must not fire. A paused tool call fires them when it runs again
+    # and finishes; a cancelled one never does.
+    def unfinished?(context)
+      %i[paused? cancelled?].any? { |state| context.respond_to?(state) && context.public_send(state) }
     end
 
     def call(hook_name, context, registries:, per_run_hooks: nil)

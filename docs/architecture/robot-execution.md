@@ -215,6 +215,8 @@ When `max_tool_rounds` is set, `install_circuit_breaker` arms a counter for the 
 
 A call can also pause: it requires approval, asks a question (`ask`, an MCP input request), or waits for an MCP task. `settle_pending_tool_calls` then decides, answers or waits, and completes the chat again. A call that asked runs again from the start, but `resuming_tool_call?` and the doom loop detector treat it as the same call.
 
+A cancelled call (`RubyLLM::CancelledError`) leaves the loop altogether. `Tool#call` and the hook bridge mark the hook context `cancelled?`, let the hooks finish without `after_tool_call`, and raise the error again. It passes through `run`, whose `ensure` blocks release the budget reservation and disarm the circuit breaker.
+
 ### 7. Result Construction
 
 After the LLM responds, `build_result` turns the response into a `RobotResult`:

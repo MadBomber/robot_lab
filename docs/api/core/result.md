@@ -92,6 +92,7 @@ When a robot raises inside a network, `Robot#call` returns a result instead of
 letting the exception stop the pipeline. That result is `failed?`, `error` holds
 the exception's class name and message as a frozen Hash of Strings, and the text
 is `"Error: <class>: <message>"`.
+A robot that was cancelled fails this way too, with the class `"RubyLLM::CancelledError"`.
 
 Test `failed?`, not the text: a robot may legitimately answer with something
 that starts with `"Error:"`. A fan-in step can use it to leave out the robots

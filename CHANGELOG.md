@@ -61,6 +61,8 @@ meaning, and compaction settings on a network `config:` now take effect (see Cha
   change (#127).
 - `ToolCallHookContext#paused?` tells an `around_tool_call` hook that the call stopped to
   wait for an answer or an MCP task and will run again (#132).
+- `ToolCallHookContext#cancelled?` tells an `around_tool_call` hook that the call was
+  cancelled (#134).
 - `Robot#unlearn(text)` removes a session learning, so a corrected fact no longer sits next
   to its correction in later prompts. The text is stripped and must match a learning
   exactly; `memory[:learnings]` is updated at the same time. It returns `self`, like
@@ -150,6 +152,15 @@ instead.
   doom loop detection. Each pause used to count as another call (#132).
 - The warning for a declined question names the tool that asked instead of always saying
   "MCP input request" (#132).
+- A cancelled tool call stops the run. `RubyLLM::CancelledError` and its subclasses pass
+  through `RobotLab::Tool#call` whatever `raise_on_error?` says; they used to be logged as a
+  tool error and returned to the model as text. `:tool_call` hooks cannot swallow the error,
+  for any kind of tool, and `after_tool_call` does not fire (#134).
+- With ruby_llm 2.3 or later, a `RobotLab::Tool` that runs past its `timeout` is reported to
+  the model with ruby_llm's timeout message instead of `Error (<name>): execution expired`.
+  ruby_llm 2.2 has no tool timeouts (#134).
+- `Delegate` and auto-compaction no longer treat a cancellation as a failure to report or
+  skip. A cancelled worker stops the lead's run and is not added to `records` (#134).
 
 ## [0.6.4] - 2026-12-16
 

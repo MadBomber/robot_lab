@@ -23,6 +23,12 @@ module RobotLab
   # own tokens; #worker_input_tokens / #worker_output_tokens give the
   # workers' share, so the two bills can be compared separately.
   #
+  # == Cancellation
+  #
+  # A worker that fails is reported to the lead as text. A worker that is
+  # cancelled is not a failure: RubyLLM::CancelledError passes through, the
+  # lead's run stops too, and the delegation is not recorded.
+  #
   # == Concurrency
   #
   # A provider may return several delegate calls in one turn and RubyLLM may
@@ -148,6 +154,7 @@ module RobotLab
     # @param worker [String] a worker name
     # @param task [String] the instruction for the worker
     # @return [String] the worker's reply, or a message the lead can act on
+    # @raise [RubyLLM::CancelledError] when the worker's run is cancelled
     def execute(worker:, task:)
       target = @workers[worker.to_s]
       return unknown_worker_message(worker) unless target
@@ -241,6 +248,8 @@ module RobotLab
         started_at = monotonic_now
         begin
           delegated_reply(name, task, target.run(message, **@run_options), started_at)
+        rescue RubyLLM::CancelledError
+          raise
         rescue StandardError => e
           failed_reply(name, task, e, started_at)
         end

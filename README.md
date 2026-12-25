@@ -385,6 +385,8 @@ robot = RobotLab.build(
 
 See [Asking the User from a Tool](https://madbomber.github.io/robot_lab/guides/using-tools/#asking-the-user-from-a-tool).
 
+`robot.cancel` stops a run in progress: `run` raises `RubyLLM::CancelledError`, which is never handed to the model as a tool error. See [Cancelled and Timed-Out Calls](https://madbomber.github.io/robot_lab/guides/using-tools/#cancelled-and-timed-out-calls).
+
 ## Creating a Robot with Tools
 
 ```ruby
@@ -861,7 +863,7 @@ robot = RobotLab.build(
 
 Setting a threshold is enough to enable auto-compaction. When several triggers are set, the first that fires (messages, then tokens, then context window) is reported and compaction runs once. The fields also work as a network-level `config:` default and in template front matter.
 
-The default `:compress` strategy uses the optional `classifier` gem; if it is missing, compaction is skipped with a logged warning rather than raising. `compact_strategy: :truncate` (and `:summarize`) need no optional gem. A built-in strategy that fails is always logged and skipped, never raised out of `run`. The `:compaction` hooks report the trigger, the strategy that ran, and the messages before and after — see the [hooks guide](docs/guides/hooks.md).
+The default `:compress` strategy uses the optional `classifier` gem; if it is missing, compaction is skipped with a logged warning rather than raising. `compact_strategy: :truncate` (and `:summarize`) need no optional gem. A built-in strategy that fails is logged and skipped, not raised out of `run`; only a cancellation is. The `:compaction` hooks report the trigger, the strategy that ran, and the messages before and after — see the [hooks guide](docs/guides/hooks.md).
 
 ## Learning Accumulation
 

@@ -343,6 +343,25 @@ check `ctx.paused?` after the block. It cannot answer or cancel the question by
 setting `ctx.tool_result` afterwards; to keep a tool from asking, do not call the
 block.
 
+### Tool calls that are cancelled
+
+When `RubyLLM::CancelledError` is raised inside a tool, the call has neither
+finished nor failed:
+
+- `around_tool_call` continues after the block with `ctx.cancelled?` set to `true`,
+  and `ctx.tool_result` and `ctx.tool_error` are `nil`.
+- `after_tool_call` does not fire.
+- The error is raised again once the hooks are done, so a hook can neither swallow
+  it nor replace it by setting `ctx.tool_result`.
+- The run then ends with that error, and `on_error` fires with it. Check
+  `ctx.error.is_a?(RubyLLM::CancelledError)` to tell a cancelled run from a failed one.
+
+With ruby_llm 2.3 or later, a `RobotLab::Tool` that runs past its
+[timeout](using-tools.md#cancelled-and-timed-out-calls) looks the same to these
+hooks, but the run goes on and `on_error` does not fire. For MCP tools and plain
+`RubyLLM::Tool`s the hooks run outside the timeout, so there `after_tool_call` fires with
+ruby_llm's `{ error: }` Hash as the result.
+
 ### `on_compaction` — Replacing the Core Strategy
 
 `on_compaction` is a point hook inside the `around_compaction` block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the configured strategy (`compact_strategy`: `:compress`, `:truncate` or `:summarize`).
@@ -447,6 +466,7 @@ Passed to `:tool_call` hooks (`before_tool_call`, `around_tool_call`, `after_too
 | `tool_result` | Object\|nil | Set after the tool executes; readable in `after_tool_call` |
 | `tool_error` | Exception\|nil | Set if the tool raised an exception (for MCP tools, the server failing mid-call; the tool result is then an `{ error: }` Hash) |
 | `paused?` | Boolean | Whether the call stopped to wait for an answer or an MCP task; see [Tool calls that pause](#tool-calls-that-pause) |
+| `cancelled?` | Boolean | Whether the call was cancelled or ran past its timeout; see [Tool calls that are cancelled](#tool-calls-that-are-cancelled) |
 | `metadata` | ExtensionState | |
 
 ### NetworkRunHookContext

@@ -118,7 +118,8 @@ hold:
 
 Otherwise `execute` runs inline on the calling thread. Ractor-safe tools must be
 stateless: they are instantiated fresh inside the worker for each call. They
-cannot use [`ask`](#ask) there: the worker has no chat to pause.
+cannot use [`ask`](#ask) there: the worker has no chat to pause. A
+`RubyLLM::CancelledError` raised in the worker arrives as an ordinary `ToolError`.
 
 ### Tool.create
 
@@ -296,6 +297,11 @@ A question asked with [`ask`](#ask) is neither: `RubyLLM::InputRequiredError` (a
 its subclass `RubyLLM::MCP::InputRequiredError`) always propagates, whatever
 `raise_on_error` says, and is not logged. The chat pauses the call and the robot
 hands the question to `on_input_request:`.
+
+Nor is a cancellation: `RubyLLM::CancelledError` and its subclasses always propagate
+in the same way, so the chat can stop the run or, with ruby_llm 2.3 or later, report
+a tool timeout. See
+[Cancelled and Timed-Out Calls](../../guides/using-tools.md#cancelled-and-timed-out-calls).
 
 To propagate exceptions instead of catching them (for critical tools), set `raise_on_error` on the class:
 

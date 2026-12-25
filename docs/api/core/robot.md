@@ -221,6 +221,8 @@ When both a stored `on_content` callback and a runtime block are provided, both 
 
 Each call's resolved tool set *replaces* the chat's tools rather than accumulating, so a subsequent `:none` call correctly clears whatever a prior call attached, and the fully-resolved set is clamped to `max_tools` (`DEFAULT_MAX_TOOLS = 128` by default) right before being handed to the provider — see [Tool Capping](../../guides/using-tools.md#tool-capping-and-per-turn-filtering).
 
+**Cancelling:** `robot.cancel` (delegated to the chat) stops the run in progress. `run` then raises `RubyLLM::CancelledError`, and the robot can be used again. See [Cancelled and Timed-Out Calls](../../guides/using-tools.md#cancelled-and-timed-out-calls).
+
 **Returns:** `RobotResult`
 
 **Examples:**
@@ -367,6 +369,8 @@ robot.call(result)
 SimpleFlow step interface. Extracts the message from `result.context[:run_params]`, calls `run`, and wraps the output in a continued `SimpleFlow::Result`. Automatically records `RobotResult#duration` (elapsed seconds).
 
 If the robot raises any exception during execution, the error is caught and wrapped in a `RobotResult` with the error message as content. That result is [`failed?`](result.md#failure), and its `error` holds the exception's class name and message. This ensures one failing robot does not crash the entire network pipeline.
+
+A cancelled robot (`robot.cancel`) is treated the same: its result is `failed?` with `error[:class]` `"RubyLLM::CancelledError"`, and the network goes on with the next task. Cancelling one robot does not cancel the network.
 
 Override this method in subclasses for custom routing logic (e.g., classifiers).
 
@@ -1234,7 +1238,8 @@ first that fires is reported as `trigger` on the
 [`CompactionHookContext`](../hooks.md#compactionhookcontext-event-compaction)
 and compaction runs once. `:truncate` without `max_messages`/`max_tokens` in
 `compact_options` targets half of the limit that fired. A built-in strategy
-that fails is logged at `:warn` and skipped; a Proc's exception propagates.
+that fails is logged at `:warn` and skipped; a Proc's exception propagates, and
+so does a `RubyLLM::CancelledError` from a summarizer.
 
 Unlike other fields, these six are also read from the **network/task config
 at run time** (the robot's own values win) and from **template front matter**
