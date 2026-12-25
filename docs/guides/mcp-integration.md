@@ -499,7 +499,7 @@ compatibility layer.
 | `VALID_TRANSPORT_TYPES`, `DEFAULT_TIMEOUT` (15 s) | Gone. Timeout defaults to ruby_llm's `request_timeout` |
 | Nested `transport:` mapping required in front matter | Flat form (`transport: stdio` plus `command:`/`args:`) now works |
 | Approval-gated tools ran | Denied unless `tool_approval: :approve` or `on_tool_approval:` is set |
-| `async-http`, `async-websocket` dependencies | Removed. `ruby_llm >= 2.2.0, < 3` is required |
+| `async-http`, `async-websocket` dependencies | Removed. `ruby_llm >= 2.2.0, < 2.3` is required |
 
 Unchanged: `Robot#run(mcp:, tools:)` semantics, the `:none`/`:inherit`/Array
 cascade, `connect_mcp!`, `failed_mcp_server_names`, `disconnect`,

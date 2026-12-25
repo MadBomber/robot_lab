@@ -8,12 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Requires `ruby_llm` below 2.3. On macOS the `claude_code` provider built into 2.3.0 cannot
-  find Claude Code's login (crmne/ruby_llm#2115). Use `ruby_llm-providers-claude_code` with
-  ruby_llm 2.2 until a release has the fix.
-
 ## [0.7.0] - 2026-12-23
 
 Adds `Robot#shrink_history` with truncate and summarize strategies and new auto-compaction
@@ -71,9 +65,6 @@ meaning, and compaction settings on a network `config:` now take effect (see Cha
   to its correction in later prompts. The text is stripped and must match a learning
   exactly; `memory[:learnings]` is updated at the same time. It returns `self`, like
   `learn`, and does nothing when there is no match. No hook fires (#129).
-- Robots can use RubyLLM's own `claude_code` provider (ruby_llm 2.3 and later) with no
-  setup in the app: `claude_code_home` is set to the user's home directory unless the
-  app has set it. Needs a current `claude-agent-acp` on the `PATH`.
 
 The `auto_shrink_at_messages`, `auto_shrink_at_tokens`, `auto_shrink_strategy`,
 `auto_shrink_options` and `on_shrink` names proposed in #21 were not adopted. Use
@@ -83,6 +74,9 @@ instead.
 
 ### Changed
 
+- Requires `ruby_llm` below 2.3. On macOS the `claude_code` provider built into 2.3.0 cannot
+  find Claude Code's login (crmne/ruby_llm#2115). Use `ruby_llm-providers-claude_code` with
+  ruby_llm 2.2 until a release has the fix.
 - `CompactionHookContext#strategy` now names the strategy that ran (`:compress`,
   `:truncate`, `:summarize`, or `:custom` for a Proc) instead of `:context_window`. A
   handler that compared it with `:context_window` should read `ctx.trigger`.

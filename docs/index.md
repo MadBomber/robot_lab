@@ -158,19 +158,22 @@ These optional gems extend RobotLab with additional capabilities:
 | Gem | What it adds |
 |-----|-------------|
 | [robot_lab-a2a](https://github.com/MadBomber/robot_lab-a2a) | Agent2Agent (A2A) protocol adapter over HTTP + SSE |
+| robot_lab-acp (not yet released) | Run robots and networks in code editors such as Zed over the Agent Client Protocol (ACP) |
 | [robot_lab-audit](https://github.com/MadBomber/robot_lab-audit) | SQLite-backed execution audit log, wired through the Hook system |
+| [robot_lab-cyborg](https://github.com/MadBomber/robot_lab-cyborg) | A person as a peer worker in a network, taking and issuing tasks alongside robots |
 | [robot_lab-discovery](https://github.com/MadBomber/robot_lab-discovery) | Zero-configuration mDNS/DNS-SD robot discovery on the local network |
 | [robot_lab-document_store](https://github.com/MadBomber/robot_lab-document_store) | Embedding-based semantic document search powered by fastembed |
 | [robot_lab-durable](https://github.com/MadBomber/robot_lab-durable) | HTM-backed long-term memory — robots accumulate and recall learned facts across sessions |
 | [robot_lab-ractor](https://github.com/MadBomber/robot_lab-ractor) | CPU parallelism for `ractor_safe` tools and robot networks via Ruby Ractors |
 | [robot_lab-rails](https://github.com/MadBomber/robot_lab-rails) | Rails Engine, generators, `RobotLab::Job` base class, Turbo Stream broadcasting |
+| [robot_lab-sandbox](https://github.com/MadBomber/robot_lab-sandbox) | OS-level confinement for skill scripts (macOS Seatbelt); off unless enabled |
 | [robot_lab-to](https://github.com/MadBomber/robot_lab-to) | Autonomous overnight agent loop — iterate a robot toward an objective, committing each step |
 | [robot_lab-web](https://github.com/MadBomber/robot_lab-web) | Rails-free Sinatra + HTMX browser console that streams a robot's run over SSE |
 
 > [!NOTE]
 > The Rails Engine, generators, `RobotLab::Job`, and Turbo broadcasting are
 > **only** in `robot_lab-rails`. The core gem ships no Railtie and no generators.
-> The former `robot_lab-acp` gem is retired and superseded by `robot_lab-a2a`.
+> The new `robot_lab-acp`, not yet released, serves the Agent *Client* Protocol, for code editors. The former project of that name served the Agent *Communication* Protocol and was superseded by `robot_lab-a2a`.
 
 ## Quick Example
 

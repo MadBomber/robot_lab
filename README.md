@@ -1091,17 +1091,17 @@ RobotLab's optional capabilities are packaged as separate gems:
 | Gem | Description |
 |-----|-------------|
 | [robot_lab-a2a](https://github.com/MadBomber/robot_lab-a2a) | Expose robots and networks as Agent2Agent (A2A) protocol services over HTTP+SSE |
+| robot_lab-acp (not yet released) | Run robots and networks in code editors such as Zed over the Agent Client Protocol (ACP) |
 | [robot_lab-audit](https://github.com/MadBomber/robot_lab-audit) | SQLite-backed execution audit log wired through the Hook system |
+| [robot_lab-cyborg](https://github.com/MadBomber/robot_lab-cyborg) | A person as a peer worker in a network, taking and issuing tasks alongside robots |
 | [robot_lab-discovery](https://github.com/MadBomber/robot_lab-discovery) | Zero-configuration mDNS/DNS-SD robot discovery on local networks |
 | [robot_lab-document_store](https://github.com/MadBomber/robot_lab-document_store) | Embedding-based semantic document store for search / RAG |
 | [robot_lab-durable](https://github.com/MadBomber/robot_lab-durable) | HTM-backed long-term memory and cross-session knowledge persistence |
 | [robot_lab-ractor](https://github.com/MadBomber/robot_lab-ractor) | Ractor-based parallel tool execution and DAG-scheduled parallel networks |
 | [robot_lab-rails](https://github.com/MadBomber/robot_lab-rails) | Rails Engine, generators, `RobotLab::Job` ActiveJob base with Turbo Stream broadcasting |
+| [robot_lab-sandbox](https://github.com/MadBomber/robot_lab-sandbox) | OS-level confinement for skill scripts (macOS Seatbelt); off unless enabled |
 | [robot_lab-to](https://github.com/MadBomber/robot_lab-to) | Autonomous overnight agent loop — iterate a robot toward an objective |
 | [robot_lab-web](https://github.com/MadBomber/robot_lab-web) | Browser console — stream a robot's run over Server-Sent Events |
-
-> [!NOTE]
-> `robot_lab-acp` is retired; its functionality is superseded by `robot_lab-a2a`.
 
 ## Documentation
 
