@@ -142,7 +142,7 @@ def call(result)
 end
 ```
 
-The real method also wraps the body so that any exception — including non-`StandardError` ones — is turned into a `RobotResult` whose text is `"Error: <class>: <message>"`, so one failing robot does not crash the pipeline.
+The real method also wraps the body so that any exception — including non-`StandardError` ones — is turned into a `RobotResult` that is `failed?`, with the exception's class name and message in `error` and `"Error: <class>: <message>"` as its text, so one failing robot does not crash the pipeline.
 
 ### extract_run_context
 

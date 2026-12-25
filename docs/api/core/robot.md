@@ -366,7 +366,7 @@ robot.call(result)
 
 SimpleFlow step interface. Extracts the message from `result.context[:run_params]`, calls `run`, and wraps the output in a continued `SimpleFlow::Result`. Automatically records `RobotResult#duration` (elapsed seconds).
 
-If the robot raises any exception during execution, the error is caught and wrapped in a `RobotResult` with the error message as content. This ensures one failing robot does not crash the entire network pipeline.
+If the robot raises any exception during execution, the error is caught and wrapped in a `RobotResult` with the error message as content. That result is [`failed?`](result.md#failure), and its `error` holds the exception's class name and message. This ensures one failing robot does not crash the entire network pipeline.
 
 Override this method in subclasses for custom routing logic (e.g., classifiers).
 

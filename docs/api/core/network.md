@@ -429,6 +429,9 @@ result.context[:billing]      # RobotResult from the robot NAMED "billing"
 so context keys are **robot names**, not task names. Name each robot after its
 task to keep the two aligned.
 
+A robot that raised is in the context too. Check
+[`failed?`](result.md#failure) before treating a result as an answer.
+
 ## Builder DSL
 
 ### task

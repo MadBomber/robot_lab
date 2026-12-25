@@ -244,6 +244,7 @@ result.stop_reason      # => nil — always (see below)
 result.created_at       # => Time
 result.id               # => UUID string
 result.duration         # => Float or nil (elapsed seconds, set in pipeline execution)
+result.error            # => nil, or { class: "...", message: "..." } when the robot raised
 result.input_tokens     # => Integer
 result.output_tokens    # => Integer
 result.checksum         # => "sha256-hex"
@@ -254,6 +255,7 @@ result.last_text_content  # => "Hi there!" (last text message content)
 result.reply              # => alias for last_text_content
 result.has_tool_calls?    # => false
 result.stopped?           # => true
+result.failed?            # => false
 result.export             # => Hash (excludes debug fields)
 result.to_h / result.to_json
 ```
@@ -373,7 +375,7 @@ sequenceDiagram
 
 The `Task` wrapper runs the `:task` hook family and deep-merges its per-task configuration (context, mcp, tools, memory, config) into `run_params` before delegating to the robot's `call`. Note that a task's `mcp:`/`tools:` land in `run_params` and are therefore consumed by the robot as *runtime* values, not as a separate tier between the network and the robot.
 
-The base `Robot#call` extracts the message, calls `run`, and records the elapsed time in `RobotResult#duration`. Because the result is stored under `@name.to_sym`, the pipeline context is keyed by the **robot's** name, not the task name. If the robot raises any exception, the error is caught and wrapped in a `RobotResult` so one failing robot does not crash the entire pipeline:
+The base `Robot#call` extracts the message, calls `run`, and records the elapsed time in `RobotResult#duration`. Because the result is stored under `@name.to_sym`, the pipeline context is keyed by the **robot's** name, not the task name. If the robot raises any exception, the error is caught and wrapped in a `RobotResult` that is `failed?`, so one failing robot does not crash the entire pipeline:
 
 ```ruby
 def call(result)
@@ -391,7 +393,8 @@ rescue Exception => e
   elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time
   error_result = RobotResult.new(
     robot_name: @name,
-    output: [TextMessage.new(role: 'assistant', content: "Error: #{e.class}: #{e.message}")]
+    output: [TextMessage.new(role: 'assistant', content: "Error: #{e.class}: #{e.message}")],
+    error: e
   )
   error_result.duration = elapsed
 

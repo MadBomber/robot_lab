@@ -251,6 +251,8 @@ result.last_text_content # Convenience: last text content string
 result.input_tokens     # Prompt tokens for the run
 result.output_tokens    # Completion tokens for the run
 result.created_at       # When it was created
+result.failed?          # true when the robot raised instead of answering
+result.error            # nil, or { class:, message: } of that exception
 ```
 
 ### Format History

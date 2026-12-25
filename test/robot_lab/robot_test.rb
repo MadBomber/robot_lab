@@ -2141,6 +2141,7 @@ class RobotLab::RobotTest < Minitest::Test
     error_result = step_result.value
     assert_kind_of RobotLab::RobotResult, error_result
     assert_match(/NoMethodError/, error_result.output.first.content)
+    assert_equal "NoMethodError", error_result.error[:class]
     assert_kind_of Float, error_result.duration
   end
 

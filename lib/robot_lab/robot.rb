@@ -299,6 +299,10 @@ module RobotLab
 
     # SimpleFlow step interface
     #
+    # An exception does not leave this method. It becomes a RobotResult that is
+    # failed?, carries the exception's class and message in error, and keeps
+    # "Error: <class>: <message>" as its text.
+    #
     # @param result [SimpleFlow::Result] incoming result from previous step
     # @return [SimpleFlow::Result] result with robot output
     # :reek:TooManyStatements -- SimpleFlow step: timing, run, and error-shielding belong together.
@@ -322,7 +326,8 @@ module RobotLab
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time
       error_result = RobotResult.new(
         robot_name: @name,
-        output: [TextMessage.new(role: 'assistant', content: "Error: #{e.class}: #{e.message}")]
+        output: [TextMessage.new(role: 'assistant', content: "Error: #{e.class}: #{e.message}")],
+        error: e
       )
       error_result.duration = elapsed
 

@@ -462,11 +462,13 @@ When a robot raises an exception during pipeline execution, the error is caught 
 result = network.run(message: "Process this")
 billing_result = result.context[:billing]
 
-if billing_result&.last_text_content&.start_with?("Error:")
-  puts "Billing failed: #{billing_result.last_text_content}"
+if billing_result&.failed?
+  puts "Billing failed: #{billing_result.error[:class]}: #{billing_result.error[:message]}"
   puts "Took: #{billing_result.duration}s"
 end
 ```
+
+Use `failed?` rather than matching the text. The text of a failed result is still `"Error: <class>: <message>"`, but a robot can also answer with text that starts that way. In a fan-in step, leave out or label the failed results so that an outage is not read as an answer. See [RobotResult: Failure](../api/core/result.md#failure).
 
 Each robot's `RobotResult` includes a `duration` field (elapsed seconds) that is set automatically during pipeline execution, even for errored results.
 

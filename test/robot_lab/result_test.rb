@@ -440,4 +440,85 @@ class RobotLab::RobotResultTest < Minitest::Test
     assert_equal 1.25, restored.duration
     assert_equal "manager", restored.delegated_by
   end
+
+  # --- Failure (#127) ---
+
+  def result_with_text(text, **)
+    RobotLab::RobotResult.new(
+      robot_name: "robot", output: [RobotLab::TextMessage.new(role: :assistant, content: text)], **
+    )
+  end
+
+  def test_error_is_nil_by_default
+    result = result_with_text("Hello")
+
+    assert_nil result.error
+    refute_predicate result, :failed?
+    refute result.export.key?(:error)
+    refute result.to_h.key?(:error)
+  end
+
+  def test_reply_that_starts_with_error_is_not_failed
+    refute_predicate result_with_text("Error: RuntimeError: is how Ruby prints it"), :failed?
+  end
+
+  def test_error_from_exception
+    result = result_with_text("Error: IOError: disk full", error: IOError.new("disk full"))
+
+    assert_predicate result, :failed?
+    assert_equal({ class: "IOError", message: "disk full" }, result.error)
+    assert_predicate result.error, :frozen?
+  end
+
+  def test_error_from_hash_accepts_string_keys
+    result = result_with_text("x", error: { "class" => "IOError", "message" => "disk full" })
+
+    assert_equal({ class: "IOError", message: "disk full" }, result.error)
+  end
+
+  def test_error_from_anonymous_exception_class_is_a_string
+    result = result_with_text("x", error: Class.new(StandardError).new("odd"))
+
+    assert_match(/\A#<Class:/, result.error[:class])
+  end
+
+  def test_error_rejects_other_types
+    assert_raises(ArgumentError) { result_with_text("x", error: "disk full") }
+  end
+
+  def test_error_survives_export_to_h_and_json_round_trips
+    original = result_with_text("Error: IOError: disk full", error: IOError.new("disk full"))
+
+    [original.export, original.to_h, JSON.parse(original.to_json)].each do |hash|
+      restored = RobotLab::RobotResult.from_hash(hash)
+
+      assert_predicate restored, :failed?
+      assert_equal original.error, restored.error
+      assert_equal original.checksum, restored.checksum
+    end
+  end
+
+  def test_from_hash_without_error_field_is_not_failed
+    restored = RobotLab::RobotResult.from_hash(
+      "robot_name" => "old", "output" => [{ "type" => "text", "role" => "assistant", "content" => "Error: IOError: x" }]
+    )
+
+    assert_nil restored.error
+    refute_predicate restored, :failed?
+  end
+
+  def test_checksum_of_successful_result_is_unchanged_by_the_error_field
+    result = result_with_text("Hello", created_at: Time.at(0))
+    before = { output: result.output.map(&:to_h), tool_calls: [], created_at: 0 }
+
+    assert_equal Digest::SHA256.hexdigest(before.to_json), result.checksum
+  end
+
+  def test_checksum_tells_a_failure_from_a_reply_with_the_same_text
+    at    = Time.at(0)
+    reply = result_with_text("Error: IOError: x", created_at: at)
+    failure = result_with_text("Error: IOError: x", created_at: at, error: IOError.new("x"))
+
+    refute_equal reply.checksum, failure.checksum
+  end
 end

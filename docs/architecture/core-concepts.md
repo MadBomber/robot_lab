@@ -317,6 +317,8 @@ result.id               # => UUID string
 result.input_tokens     # => Integer
 result.output_tokens    # => Integer
 result.duration         # => Float, nil (set by Robot#call during pipeline execution)
+result.failed?          # => false (true when the robot raised in a pipeline)
+result.error            # => nil, or { class: "...", message: "..." } when failed?
 result.checksum         # => "sha256-hex"
 ```
 

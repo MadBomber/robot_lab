@@ -166,7 +166,11 @@ test_inquiries.each do |inquiry|
   # Show specialist response
   if result.value.is_a?(RobotLab::RobotResult)
     puts "Handled by: #{result.value.robot_name}"
-    puts "Response: #{result.value.last_text_content[0..200]}..."
+    if result.value.failed?
+      puts "Failed: #{result.value.error[:class]}: #{result.value.error[:message]}"
+    else
+      puts "Response: #{result.value.last_text_content[0..200]}..."
+    end
   end
 
   puts

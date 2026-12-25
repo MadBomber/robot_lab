@@ -81,6 +81,32 @@ result.stop_reason  # => nil — always, for results built by Robot#run
     constant governs the message classes you construct yourself — it is not
     what a `RobotResult` reports.)
 
+## Failure
+
+```ruby
+result.failed?  # => false when the robot answered
+result.error    # => nil, or { class: "Timeout::Error", message: "execution expired" }
+```
+
+When a robot raises inside a network, `Robot#call` returns a result instead of
+letting the exception stop the pipeline. That result is `failed?`, `error` holds
+the exception's class name and message as a frozen Hash of Strings, and the text
+is `"Error: <class>: <message>"`.
+
+Test `failed?`, not the text: a robot may legitimately answer with something
+that starts with `"Error:"`. A fan-in step can use it to leave out the robots
+that failed:
+
+```ruby
+results = result.context.values_at(:gpt, :claude, :gemini).compact
+failed, answered = results.partition(&:failed?)
+```
+
+!!! note "Where `error` is set"
+    A direct `robot.run` raises, so its results are never `failed?`. `Robot#call`
+    sets the field. A subclass that overrides `call` and rescues errors itself
+    should build its result with `error: e`.
+
 ## Inspecting the Output
 
 ```ruby
@@ -112,6 +138,7 @@ hash = result.export
 #   id: "550e8400-...",
 #   checksum: "a1b2c3...",
 #   # stop_reason is absent — it is nil, and export is .compact-ed
+#   # error is absent too; a failed result has { class: "...", message: "..." }
 #   duration: 2.34,
 #   input_tokens: 512,
 #   output_tokens: 128
@@ -126,8 +153,8 @@ restored = RobotLab::RobotResult.from_hash(hash)
 ```
 
 !!! warning "`export` is `.compact`ed"
-    Keys whose value is `nil` are dropped entirely. `delegated_by` and
-    `duration` disappear when unset, and `stop_reason` is dropped from
+    Keys whose value is `nil` are dropped entirely. `delegated_by`, `duration`
+    and `error` disappear when unset, and `stop_reason` is dropped from
     **every** `Robot#run` result because it is always `nil`. `input_tokens` and
     `output_tokens` are additionally converted to `nil` (and therefore dropped)
     when they are **zero**, so a provider that reports no usage yields a hash
@@ -144,7 +171,11 @@ restored = RobotLab::RobotResult.from_hash(hash)
 
 `checksum` is a SHA-256 hex digest of `{ output:, tool_calls:, created_at: }`
 (with `created_at` reduced to an integer epoch). Use it for deduplication when
-persisting results.
+persisting results. A failed result also hashes its `error`, so it never matches a
+reply with the same text.
+
+`from_hash` restores `error` from Symbol or String keys, so it survives a JSON
+round trip. A hash saved by a version without the field loads with `error` as `nil`.
 
 ## Debug Fields
 
@@ -174,6 +205,7 @@ framework.
 | `id` | r | String | UUID, generated per result |
 | `created_at` | r | Time | Creation timestamp |
 | `stop_reason` | r | String, nil | Always `nil` for `Robot#run` results (the ruby_llm response has no `stop_reason`); settable only when you build a `RobotResult` yourself |
+| `error` | r | Hash, nil | `{ class:, message: }` of the exception that stopped the robot; `nil` when it answered |
 | `duration` | rw | Float, nil | Elapsed seconds — set by `delegate` and by `Robot#call` in a pipeline; `nil` for a direct `robot.run` |
 | `delegated_by` | rw | String, nil | Delegating robot's name — set by `delegate` |
 | `prompt` | rw | Array\<Message\>, nil | Debug field, `nil` unless assigned |
@@ -181,7 +213,7 @@ framework.
 | `raw` | rw | Object, nil | The raw ruby_llm response; set by `Robot#build_result` |
 
 Methods: `checksum`, `export`, `to_h`, `to_json`, `has_tool_calls?`, `stopped?`,
-and the class method `RobotResult.from_hash`.
+`failed?`, and the class method `RobotResult.from_hash`.
 
 ## Constructor
 
@@ -197,12 +229,14 @@ RobotLab::RobotResult.new(
   raw: nil,
   stop_reason: nil,
   input_tokens: 0,
-  output_tokens: 0
+  output_tokens: 0,
+  error: nil              # Exception, or a Hash with class and message
 )
 ```
 
 `output` entries must be `Message` instances or Hashes (`Message.from_hash`);
-anything else raises `ArgumentError`.
+anything else raises `ArgumentError`. So does an `error` that is neither an
+Exception, a Hash nor `nil`.
 
 ## Related
 
