@@ -3551,7 +3551,8 @@ the contract.</p>
 </span></code></pre></div>
 <p>Execute a full hook family around a block. In order: every <code>before_&lt;family&gt;</code>,
 then the <code>around_&lt;family&gt;</code> chain wrapping the block, then
-<a href="#set_result"><code>set_result</code></a>, then every <code>after_&lt;family&gt;</code>.</p>
+<a href="#set_result"><code>set_result</code></a>, then every <code>after_&lt;family&gt;</code>. A tool call that
+<a href="../../guides/hooks/#tool-calls-that-pause">paused</a> skips <code>after_tool_call</code>.</p>
 <table>
 <thead>
 <tr>
@@ -3831,6 +3832,11 @@ name comes from the hook method names, not from <code>event</code>.</p>
 <td><code>tool_error</code></td>
 <td>rw</td>
 <td>Set by <code>Tool#call</code> when <code>execute</code> raised, or by the robot's tool-call bridge when the server failed an MCP tool call (a <code>RobotLab::MCPError</code>, or the <code>RubyLLM::MCP::Error</code> ruby_llm re-raised; the result is then <code>{ error: }</code>)</td>
+</tr>
+<tr>
+<td><code>paused?</code></td>
+<td>w (<code>paused=</code>)</td>
+<td><code>true</code> after the block when the call stopped to wait for an answer or an MCP task. Set by <code>Tool#call</code> and the tool-call bridge</td>
 </tr>
 </tbody>
 </table>

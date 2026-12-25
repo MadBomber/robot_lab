@@ -2892,7 +2892,7 @@ returns:</p>
 <tr>
 <td><code>on_input_request:</code></td>
 <td><code>nil</code></td>
-<td>Proc receiving a <code>RubyLLM::Question</code> (an MCP input request or a <code>Tool#ask</code> question); return a Hash of field values to answer a form request, <code>true</code> to accept a URL request, anything else declines. Without it, requests are declined</td>
+<td>Proc receiving a <code>RubyLLM::Question</code> (an MCP input request, or a question from <code>ask</code> in a <code>RobotLab::Tool</code> or <code>RubyLLM::Tool</code>); return a Hash of field values to answer a form request (<code>{ answer: value }</code> for an <code>ask</code> without a block), <code>true</code> to accept a URL request, anything else declines. Without it, requests are declined</td>
 </tr>
 <tr>
 <td>tasks</td>
@@ -2902,6 +2902,9 @@ returns:</p>
 </tbody>
 </table>
 <p>All three settings are <code>Robot.new</code> keywords and <code>RunConfig</code> fields.</p>
+<p>A call that asks the same question more than
+<code>Robot::ToolCallGating::MAX_REPEATED_QUESTIONS</code> (10) times ends the run with
+<code>RobotLab::ToolLoopError</code>.</p>
 <h2 id="error-handling">Error Handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

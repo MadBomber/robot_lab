@@ -4721,7 +4721,7 @@ kwargs. There is no <code>memory:</code>, <code>learn:</code>, or <code>learn_do
 <td><code>on_tool_call</code></td>
 <td><code>Proc</code>, <code>nil</code></td>
 <td><code>nil</code></td>
-<td>Callback invoked when a tool is called</td>
+<td>Callback invoked when a tool is called; once per call, also when the call pauses for an answer and resumes</td>
 </tr>
 <tr>
 <td><code>on_tool_result</code></td>
@@ -4751,7 +4751,7 @@ kwargs. There is no <code>memory:</code>, <code>learn:</code>, or <code>learn_do
 <td><code>on_input_request</code></td>
 <td><code>Proc</code>, <code>nil</code></td>
 <td><code>nil</code></td>
-<td>Called with each <code>RubyLLM::Question</code> a tool call waits on that is not an approval (MCP input requests, <code>Tool#ask</code>); return a Hash of field values (or <code>true</code> for a URL request) to answer, anything else declines</td>
+<td>Called with each <code>RubyLLM::Question</code> a tool call waits on that is not an approval (MCP input requests, <code>ask</code> in a <code>RobotLab::Tool</code> or <code>RubyLLM::Tool</code>); return a Hash of field values (<code>{ answer: value }</code> for an <code>ask</code> without a block, <code>true</code> for a URL request) to answer, anything else declines. Without it every question is declined with a warning. See <a href="../../../guides/using-tools/#asking-the-user-from-a-tool">Asking the User from a Tool</a></td>
 </tr>
 <tr>
 <td><code>enable_cache</code></td>
@@ -6737,6 +6737,10 @@ there is no <code>enum:</code> option. See <a href="../tool/#parameter">Tool</a>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-85-1"><a id="__codelineno-85-1" name="__codelineno-85-1" href="#__codelineno-85-1"></a>Circuit breaker triggered: &lt;N&gt; tool calls exceeded max_tool_rounds (&lt;M&gt;)
 </span></code></pre></div>
 <p>where <code>N</code> is the call count that tripped the breaker and <code>M</code> is the configured limit.</p>
+<p>A call that pauses for an answer or an MCP task and resumes counts once. The
+same error, with the message <code>Tool '&lt;name&gt;' asked the same question more than 10
+times (&lt;question&gt;)</code>, stops a call whose answers never reach it, with or without
+<code>max_tool_rounds</code>.</p>
 <h3 id="recovery-after-toollooperror">Recovery after ToolLoopError<a class="headerlink" href="#recovery-after-toollooperror" title="Permanent link">&para;</a></h3>
 <p>After a <code>ToolLoopError</code>, the chat contains a dangling <code>tool_use</code> block with no matching <code>tool_result</code>. Anthropic and most providers will reject any subsequent request with that broken history.</p>
 <p><strong>You must call <code>clear_messages</code> before reusing the robot:</strong></p>

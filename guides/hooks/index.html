@@ -1367,6 +1367,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tool-calls-that-pause" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool calls that pause
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#on_compaction-replacing-the-core-strategy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3221,6 +3232,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tool-calls-that-pause" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool calls that pause
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#on_compaction-replacing-the-core-strategy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4150,6 +4172,40 @@ learning entirely. <code>around_tool_call</code> is different again; see below.<
 </span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">  </span><span class="k">end</span>
 </span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="k">end</span>
 </span></code></pre></div>
+<h3 id="tool-calls-that-pause">Tool calls that pause<a class="headerlink" href="#tool-calls-that-pause" title="Permanent link">&para;</a></h3>
+<p>A tool call can stop to wait: for the answer to a question (<code>ask</code> in a tool, an
+MCP input request) or for a long-running MCP task. It runs again from the start
+when it resumes, so its hooks fire like this:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Each time the call pauses</th>
+<th>When the call finishes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>before_tool_call</code></td>
+<td>fires</td>
+<td>fires</td>
+</tr>
+<tr>
+<td><code>around_tool_call</code></td>
+<td>fires; after the block, <code>ctx.paused?</code> is <code>true</code> and <code>ctx.tool_result</code> and <code>ctx.tool_error</code> are <code>nil</code></td>
+<td>fires; <code>ctx.paused?</code> is <code>false</code></td>
+</tr>
+<tr>
+<td><code>after_tool_call</code></td>
+<td>does not fire</td>
+<td>fires once</td>
+</tr>
+</tbody>
+</table>
+<p>Each execution gets a new context. An around hook that reports results should
+check <code>ctx.paused?</code> after the block. It cannot answer or cancel the question by
+setting <code>ctx.tool_result</code> afterwards; to keep a tool from asking, do not call the
+block.</p>
 <h3 id="on_compaction-replacing-the-core-strategy"><code>on_compaction</code> — Replacing the Core Strategy<a class="headerlink" href="#on_compaction-replacing-the-core-strategy" title="Permanent link">&para;</a></h3>
 <p><code>on_compaction</code> is a point hook inside the <code>around_compaction</code> block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the configured strategy (<code>compact_strategy</code>: <code>:compress</code>, <code>:truncate</code> or <code>:summarize</code>).</p>
 <p>To replace the core algorithm, assign <code>ctx.compacted_messages</code> in an <code>on_compaction</code> handler. Once assigned, <code>ctx.handled?</code> returns <code>true</code> and the core skips its own strategy, using the handler's message array instead:</p>
@@ -4325,6 +4381,11 @@ themselves before assigning.</p>
 <td><code>tool_error</code></td>
 <td>Exception|nil</td>
 <td>Set if the tool raised an exception (for MCP tools, the server failing mid-call; the tool result is then an <code>{ error: }</code> Hash)</td>
+</tr>
+<tr>
+<td><code>paused?</code></td>
+<td>Boolean</td>
+<td>Whether the call stopped to wait for an answer or an MCP task; see <a href="#tool-calls-that-pause">Tool calls that pause</a></td>
 </tr>
 <tr>
 <td><code>metadata</code></td>
