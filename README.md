@@ -38,7 +38,7 @@
 - <strong>Token &amp; Cost Tracking</strong> - Per-run and cumulative token counts on every robot<br>
 - <strong>Tool Loop Circuit Breaker</strong> - <code>max_tool_rounds:</code> guards against runaway tool call loops<br>
 - <strong>Doom Loop Detection</strong> - always-on detection of repeated or cyclic tool call patterns, tunable via <code>doom_loop_threshold:</code><br>
-- <strong>Learning Accumulation</strong> - <code>robot.learn()</code> builds up cross-run observations with deduplication<br>
+- <strong>Learning Accumulation</strong> - <code>robot.learn()</code> builds up cross-run observations with deduplication; <code>robot.unlearn()</code> removes one<br>
 - <strong>Context Window Compression</strong> - <code>robot.shrink_history()</code> compresses (TF cosine scoring), truncates or summarizes old turns; <code>auto_compact</code> / <code>compact_at_*</code> do it automatically<br>
 - <strong>Convergence Detection</strong> - <code>RobotLab::Convergence</code> detects when independent agents agree, enabling reconciler fast-path<br>
 - <strong>Structured Delegation</strong> - <code>robot.delegate(to:, task:)</code> sync or async inter-robot calls with duration and token metadata; async fan-out via <code>DelegationFuture</code>
@@ -864,6 +864,12 @@ Learnings deduplicate bidirectionally: if a broader learning is added that conta
 ```ruby
 reviewer.learnings          # => ["This codebase prefers map/collect..."]
 reviewer.learn("new fact")  # deduplicates before storing
+```
+
+`robot.unlearn(text)` removes a learning that turned out to be wrong, from both the robot and its memory. The text must match the whole learning exactly (surrounding whitespace is ignored); without a match nothing changes. Like `learn`, it returns the robot, so a correction can be chained:
+
+```ruby
+reviewer.unlearn("new fact").learn("corrected fact")
 ```
 
 ## Context Window Compression

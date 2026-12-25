@@ -11,6 +11,7 @@
 #
 # Demonstrates:
 #   - robot.learn(text) — adds a learning, deduplicates automatically
+#   - robot.unlearn(text) — removes a learning that turned out to be wrong
 #   - robot.learnings — read the accumulated list
 #   - Learnings injected as "LEARNINGS FROM PREVIOUS RUNS:" prefix
 #   - Superset dedup: a broader learning replaces narrower earlier ones
@@ -132,9 +133,21 @@ robot2.learnings.each_with_index { |l, i| puts "  #{i + 1}. #{l}" }
 puts
 
 # ---------------------------------------------------------------
+# Correct a learning: a correction rarely contains the old text, so
+# dedup does not replace it. unlearn() removes the exact match.
+# ---------------------------------------------------------------
+section "Correction Demo"
+robot2.learn("deploys happen on Tuesdays")
+robot2.unlearn("deploys happen on Tuesdays").learn("deploys happen on Fridays")
+
+puts "Learnings after the correction (Tuesdays is gone):"
+robot2.learnings.each_with_index { |l, i| puts "  #{i + 1}. #{l}" }
+puts
+
+# ---------------------------------------------------------------
 # Where learnings actually live
 #
-# learn() writes through to the robot's own Memory under :learnings.
+# learn() and unlearn() write through to the robot's own Memory under :learnings.
 # Memory is exposed by the public `memory` reader, so you can inspect
 # (or serialize) the list without touching instance variables.
 # ---------------------------------------------------------------

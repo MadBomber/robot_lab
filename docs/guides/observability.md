@@ -430,6 +430,23 @@ robot.learnings.size  # => 1 — broader learning replaced the narrower one
 robot.learnings.first # => "avoid using puts and p in production code"
 ```
 
+### robot.unlearn
+
+```ruby
+robot.unlearn(text)
+```
+
+Removes a learning that turned out to be wrong, from the robot and from `memory[:learnings]`. A correction rarely contains the text it corrects, so deduplication does not replace the old fact for you:
+
+```ruby
+robot.learn("Deploys happen on Tuesdays")
+robot.unlearn("Deploys happen on Tuesdays").learn("Deploys happen on Fridays")
+
+robot.learnings  # => ["Deploys happen on Fridays"]
+```
+
+The text must match the whole learning exactly, apart from surrounding whitespace; otherwise nothing changes. Later prompts omit the learning, but messages already in the chat history are not rewritten.
+
 ### Accumulated Learnings
 
 ```ruby

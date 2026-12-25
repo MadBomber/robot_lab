@@ -59,6 +59,10 @@ meaning, and compaction settings on a network `config:` now take effect (see Cha
   without it still load. The `"Error: <class>: <message>"` text is unchanged. The checksum
   of a failed result now includes the error; checksums of successful results do not
   change (#127).
+- `Robot#unlearn(text)` removes a session learning, so a corrected fact no longer sits next
+  to its correction in later prompts. The text is stripped and must match a learning
+  exactly; `memory[:learnings]` is updated at the same time. It returns `self`, like
+  `learn`, and does nothing when there is no match. No hook fires (#129).
 
 The `auto_shrink_at_messages`, `auto_shrink_at_tokens`, `auto_shrink_strategy`,
 `auto_shrink_options` and `on_shrink` names proposed in #21 were not adopted. Use

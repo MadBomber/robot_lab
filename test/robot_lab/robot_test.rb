@@ -1806,6 +1806,97 @@ class RobotLab::RobotTest < Minitest::Test
     assert_equal ["retry on transient errors"], stored
   end
 
+  def test_unlearn_removes_matching_learning_from_robot_and_memory
+    robot = build_robot(name: "bot", system_prompt: "test")
+    robot.learn("Deploys happen on Tuesdays").learn("Deploys happen on Fridays")
+
+    robot.unlearn("Deploys happen on Tuesdays")
+
+    assert_equal ["Deploys happen on Fridays"], robot.learnings
+    assert_equal ["Deploys happen on Fridays"], robot.memory.get(:learnings)
+  end
+
+  def test_unlearn_returns_self_with_and_without_a_match
+    robot = build_robot(name: "bot", system_prompt: "test")
+    robot.learn("insight one")
+
+    assert_same robot, robot.unlearn("insight one")
+    assert_same robot, robot.unlearn("insight one")
+  end
+
+  def test_unlearn_without_match_changes_nothing_and_does_not_write_memory
+    robot = build_robot(name: "bot", system_prompt: "test")
+    robot.learn("check the cache")
+    robot.memory.define_singleton_method(:set) { |*| raise "memory must not be written" }
+
+    ["something else", "", "   ", nil].each { |text| robot.unlearn(text) }
+
+    assert_equal ["check the cache"], robot.learnings
+    assert_equal ["check the cache"], robot.memory.get(:learnings)
+  end
+
+  def test_unlearn_ignores_substring_and_superstring_of_a_learning
+    robot = build_robot(name: "bot", system_prompt: "test")
+    robot.learn("always check the cache")
+
+    robot.unlearn("check the cache")
+    robot.unlearn("always check the cache before fetching")
+
+    assert_equal ["always check the cache"], robot.learnings
+    assert_equal ["always check the cache"], robot.memory.get(:learnings)
+  end
+
+  def test_unlearn_strips_surrounding_whitespace
+    robot = build_robot(name: "bot", system_prompt: "test")
+    robot.learn("check the cache")
+
+    robot.unlearn("  check the cache\n")
+
+    assert_empty robot.learnings
+  end
+
+  def test_unlearn_last_learning_is_not_restored_from_memory
+    robot = build_robot(name: "bot", system_prompt: "test")
+    robot.learn("check the cache")
+
+    robot.unlearn("check the cache")
+
+    assert_equal [], robot.memory.get(:learnings)
+
+    # Rebuild from a serialized copy, the way docs/guides/observability.md does.
+    memory   = RobotLab::Memory.from_hash(robot.memory.to_h)
+    restored = build_robot(name: "bot", system_prompt: "test")
+    restored.instance_variable_set(:@memory, memory)
+    restored.instance_variable_set(:@learnings, Array(memory.get(:learnings)))
+
+    assert_empty restored.learnings
+    assert_equal "my message", restored.send(:inject_learnings, "my message")
+  end
+
+  def test_unlearn_omits_learning_from_next_prompt
+    robot = build_robot(name: "bot", system_prompt: "test")
+    received = []
+    fake_response = Data.define(:content, :tool_calls, :stop_reason, :tokens).new(
+      content: "ok", tool_calls: nil, stop_reason: "end_turn", tokens: nil
+    )
+    robot.instance_variable_get(:@chat).define_singleton_method(:ask) do |msg = nil, **_kw, &_b|
+      received << msg
+      fake_response
+    end
+    robot.learn("Deploys happen on Tuesdays").learn("Deploys happen on Fridays")
+
+    robot.run("when do we deploy?")
+    robot.unlearn("Deploys happen on Tuesdays")
+    robot.run("when do we deploy?")
+    robot.unlearn("Deploys happen on Fridays")
+    robot.run("when do we deploy?")
+
+    assert_includes received[0], "Tuesdays"
+    refute_includes received[1], "Tuesdays"
+    assert_includes received[1], "Fridays"
+    assert_equal "when do we deploy?", received[2]
+  end
+
   # =========================================================================
   # Robot#update method
   # =========================================================================

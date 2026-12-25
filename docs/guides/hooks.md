@@ -56,7 +56,7 @@ after_run
 
 Compaction hooks fire at most once per `run` — they live inside the same single `llm_generation` block — and only when an auto-compaction trigger actually fires (a message, token or context-window threshold, or a custom `Proc`). They do not fire on every `run` invocation.
 
-The `:learn` family fires synchronously inside `robot.learn(text)`, once per call. Hooks do not fire when `text` is blank.
+The `:learn` family fires synchronously inside `robot.learn(text)`, once per call. Hooks do not fire when `text` is blank. `robot.unlearn(text)` does not fire any hook.
 
 ---
 
