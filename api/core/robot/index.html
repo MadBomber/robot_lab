@@ -5255,7 +5255,7 @@ and raise <code>NoMethodError</code>. Set those fields with a constructor kwarg
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="c1"># =&gt; SimpleFlow::Result</span>
 </span></code></pre></div>
 <p>SimpleFlow step interface. Extracts the message from <code>result.context[:run_params]</code>, calls <code>run</code>, and wraps the output in a continued <code>SimpleFlow::Result</code>. Automatically records <code>RobotResult#duration</code> (elapsed seconds).</p>
-<p>If the robot raises any exception during execution, the error is caught and wrapped in a <code>RobotResult</code> with the error message as content. This ensures one failing robot does not crash the entire network pipeline.</p>
+<p>If the robot raises any exception during execution, the error is caught and wrapped in a <code>RobotResult</code> with the error message as content. That result is <a href="../result/#failure"><code>failed?</code></a>, and its <code>error</code> holds the exception's class name and message. This ensures one failing robot does not crash the entire network pipeline.</p>
 <p>Override this method in subclasses for custom routing logic (e.g., classifiers).</p>
 <h3 id="reset_memory">reset_memory<a class="headerlink" href="#reset_memory" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">reset_memory</span>

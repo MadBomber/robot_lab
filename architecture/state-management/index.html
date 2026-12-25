@@ -3399,6 +3399,8 @@
 </span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">result</span><span class="o">.</span><span class="n">input_tokens</span><span class="w">     </span><span class="c1"># Prompt tokens for the run</span>
 </span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="n">result</span><span class="o">.</span><span class="n">output_tokens</span><span class="w">    </span><span class="c1"># Completion tokens for the run</span>
 </span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="n">result</span><span class="o">.</span><span class="n">created_at</span><span class="w">       </span><span class="c1"># When it was created</span>
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="n">result</span><span class="o">.</span><span class="n">failed?</span><span class="w">          </span><span class="c1"># true when the robot raised instead of answering</span>
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="n">result</span><span class="o">.</span><span class="n">error</span><span class="w">            </span><span class="c1"># nil, or { class:, message: } of that exception</span>
 </span></code></pre></div>
 <h3 id="format-history">Format History<a class="headerlink" href="#format-history" title="Permanent link">&para;</a></h3>
 <p>The <code>format_history</code> method prepares messages for LLM consumption:</p>

@@ -1556,6 +1556,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#failure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspecting-the-output" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2634,6 +2645,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#failure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inspecting-the-output" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2844,65 +2866,89 @@ tool calls once ruby_llm's tool loop has completed. Consequently
 constant governs the message classes you construct yourself — it is not
 what a <code>RobotResult</code> reports.)</p>
 </div>
+<h2 id="failure">Failure<a class="headerlink" href="#failure" title="Permanent link">&para;</a></h2>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">result</span><span class="o">.</span><span class="n">failed?</span><span class="w">  </span><span class="c1"># =&gt; false when the robot answered</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">result</span><span class="o">.</span><span class="n">error</span><span class="w">    </span><span class="c1"># =&gt; nil, or { class: "Timeout::Error", message: "execution expired" }</span>
+</span></code></pre></div>
+<p>When a robot raises inside a network, <code>Robot#call</code> returns a result instead of
+letting the exception stop the pipeline. That result is <code>failed?</code>, <code>error</code> holds
+the exception's class name and message as a frozen Hash of Strings, and the text
+is <code>"Error: &lt;class&gt;: &lt;message&gt;"</code>.</p>
+<p>Test <code>failed?</code>, not the text: a robot may legitimately answer with something
+that starts with <code>"Error:"</code>. A fan-in step can use it to leave out the robots
+that failed:</p>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">results</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">values_at</span><span class="p">(</span><span class="ss">:gpt</span><span class="p">,</span><span class="w"> </span><span class="ss">:claude</span><span class="p">,</span><span class="w"> </span><span class="ss">:gemini</span><span class="p">)</span><span class="o">.</span><span class="n">compact</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">failed</span><span class="p">,</span><span class="w"> </span><span class="n">answered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">results</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:failed?</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">Where <code>error</code> is set</p>
+<p>A direct <code>robot.run</code> raises, so its results are never <code>failed?</code>. <code>Robot#call</code>
+sets the field. A subclass that overrides <code>call</code> and rescues errors itself
+should build its result with <code>error: e</code>.</p>
+</div>
 <h2 id="inspecting-the-output">Inspecting the Output<a class="headerlink" href="#inspecting-the-output" title="Permanent link">&para;</a></h2>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">result</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">message</span><span class="o">|</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="n">message</span><span class="o">.</span><span class="n">role</span><span class="w">     </span><span class="c1"># "assistant"</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="w">  </span><span class="c1"># String</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">end</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">result</span><span class="o">.</span><span class="n">has_tool_calls?</span><span class="w">  </span><span class="c1"># =&gt; output.any?(&amp;:tool_call?) || tool_calls.any?</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">result</span><span class="o">.</span><span class="n">stopped?</span><span class="w">         </span><span class="c1"># =&gt; true if execution ended naturally (not mid-tool-call)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">result</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">each</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="o">|</span><span class="n">message</span><span class="o">|</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="n">message</span><span class="o">.</span><span class="n">role</span><span class="w">     </span><span class="c1"># "assistant"</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nb">puts</span><span class="w"> </span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="w">  </span><span class="c1"># String</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">end</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">result</span><span class="o">.</span><span class="n">has_tool_calls?</span><span class="w">  </span><span class="c1"># =&gt; output.any?(&amp;:tool_call?) || tool_calls.any?</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">result</span><span class="o">.</span><span class="n">stopped?</span><span class="w">         </span><span class="c1"># =&gt; true if execution ended naturally (not mid-tool-call)</span>
 </span></code></pre></div>
 <p>Because <code>stop_reason</code> is always <code>nil</code> on a <code>Robot#run</code> result, <code>stopped?</code>
 collapses to <code>!has_tool_calls?</code> in practice — and since <code>tool_calls</code> is
 effectively always empty, it is normally <code>true</code>.</p>
 <h2 id="persistence">Persistence<a class="headerlink" href="#persistence" title="Permanent link">&para;</a></h2>
 <p>Export for serialization (excludes the debug fields):</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">hash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="o">.</span><span class="n">export</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># {</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="c1">#   robot_name: "analyst",</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1">#   delegated_by: "manager",</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1">#   output: [...],</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1">#   tool_calls: [...],</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1">#   created_at: "2026-04-18T12:00:00Z",</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="c1">#   id: "550e8400-...",</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1">#   checksum: "a1b2c3...",</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1">#   # stop_reason is absent — it is nil, and export is .compact-ed</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="c1">#   duration: 2.34,</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="c1">#   input_tokens: 512,</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="c1">#   output_tokens: 128</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="c1"># }</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="n">json</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="o">.</span><span class="n">to_json</span><span class="w">   </span><span class="c1"># uses export</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="n">hash_with_debug</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="o">.</span><span class="n">to_h</span><span class="w">  </span><span class="c1"># export + prompt/history/raw, also compacted</span>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="c1"># Reconstruct from hash</span>
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="n">restored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotResult</span><span class="o">.</span><span class="n">from_hash</span><span class="p">(</span><span class="nb">hash</span><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">hash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="o">.</span><span class="n">export</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># {</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1">#   robot_name: "analyst",</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1">#   delegated_by: "manager",</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1">#   output: [...],</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c1">#   tool_calls: [...],</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1">#   created_at: "2026-04-18T12:00:00Z",</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1">#   id: "550e8400-...",</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1">#   checksum: "a1b2c3...",</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1">#   # stop_reason is absent — it is nil, and export is .compact-ed</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1">#   # error is absent too; a failed result has { class: "...", message: "..." }</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="c1">#   duration: 2.34,</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1">#   input_tokens: 512,</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="c1">#   output_tokens: 128</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="c1"># }</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="n">json</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="o">.</span><span class="n">to_json</span><span class="w">   </span><span class="c1"># uses export</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="n">hash_with_debug</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="o">.</span><span class="n">to_h</span><span class="w">  </span><span class="c1"># export + prompt/history/raw, also compacted</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="c1"># Reconstruct from hash</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="n">restored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotResult</span><span class="o">.</span><span class="n">from_hash</span><span class="p">(</span><span class="nb">hash</span><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title"><code>export</code> is <code>.compact</code>ed</p>
-<p>Keys whose value is <code>nil</code> are dropped entirely. <code>delegated_by</code> and
-<code>duration</code> disappear when unset, and <code>stop_reason</code> is dropped from
+<p>Keys whose value is <code>nil</code> are dropped entirely. <code>delegated_by</code>, <code>duration</code>
+and <code>error</code> disappear when unset, and <code>stop_reason</code> is dropped from
 <strong>every</strong> <code>Robot#run</code> result because it is always <code>nil</code>. <code>input_tokens</code> and
 <code>output_tokens</code> are additionally converted to <code>nil</code> (and therefore dropped)
 when they are <strong>zero</strong>, so a provider that reports no usage yields a hash
 with no token keys at all:</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotResult</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"a"</span><span class="p">,</span><span class="w"> </span><span class="ss">output</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">)</span><span class="o">.</span><span class="n">export</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># =&gt; { robot_name: "a", output: [], tool_calls: [],</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1">#      created_at: "...", id: "...", checksum: "..." }</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotResult</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="ss">robot_name</span><span class="p">:</span><span class="w"> </span><span class="s2">"a"</span><span class="p">,</span><span class="w"> </span><span class="ss">output</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">)</span><span class="o">.</span><span class="n">export</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="c1"># =&gt; { robot_name: "a", output: [], tool_calls: [],</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1">#      created_at: "...", id: "...", checksum: "..." }</span>
 </span></code></pre></div>
 <p>Only <code>robot_name</code>, <code>output</code>, <code>tool_calls</code>, <code>created_at</code>, <code>id</code>, and <code>checksum</code>
 are always present. Code reading an exported hash must tolerate missing keys.</p>
 </div>
 <p><code>checksum</code> is a SHA-256 hex digest of <code>{ output:, tool_calls:, created_at: }</code>
 (with <code>created_at</code> reduced to an integer epoch). Use it for deduplication when
-persisting results.</p>
+persisting results. A failed result also hashes its <code>error</code>, so it never matches a
+reply with the same text.</p>
+<p><code>from_hash</code> restores <code>error</code> from Symbol or String keys, so it survives a JSON
+round trip. A hash saved by a version without the field loads with <code>error</code> as <code>nil</code>.</p>
 <h2 id="debug-fields">Debug Fields<a class="headerlink" href="#debug-fields" title="Permanent link">&para;</a></h2>
 <p>All three are read/write and excluded from <code>export</code>/<code>to_json</code> (but included in <code>to_h</code>):</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">result</span><span class="o">.</span><span class="n">prompt</span><span class="w">   </span><span class="c1"># Array&lt;Message&gt;, nil — nil unless you assign it</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">result</span><span class="o">.</span><span class="n">history</span><span class="w">  </span><span class="c1"># Array&lt;Message&gt;, nil — nil unless you assign it</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">result</span><span class="o">.</span><span class="n">raw</span><span class="w">      </span><span class="c1"># the raw ruby_llm response; Robot#run always sets this</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">result</span><span class="o">.</span><span class="n">prompt</span><span class="w">   </span><span class="c1"># Array&lt;Message&gt;, nil — nil unless you assign it</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">result</span><span class="o">.</span><span class="n">history</span><span class="w">  </span><span class="c1"># Array&lt;Message&gt;, nil — nil unless you assign it</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">result</span><span class="o">.</span><span class="n">raw</span><span class="w">      </span><span class="c1"># the raw ruby_llm response; Robot#run always sets this</span>
 </span></code></pre></div>
 <p><code>raw</code> is populated by <code>Robot#build_result</code> on every run, so it is the escape
 hatch for anything RobotLab does not surface (cost, provider metadata, the
@@ -2974,6 +3020,12 @@ framework.</p>
 <td>Always <code>nil</code> for <code>Robot#run</code> results (the ruby_llm response has no <code>stop_reason</code>); settable only when you build a <code>RobotResult</code> yourself</td>
 </tr>
 <tr>
+<td><code>error</code></td>
+<td>r</td>
+<td>Hash, nil</td>
+<td><code>{ class:, message: }</code> of the exception that stopped the robot; <code>nil</code> when it answered</td>
+</tr>
+<tr>
 <td><code>duration</code></td>
 <td>rw</td>
 <td>Float, nil</td>
@@ -3006,24 +3058,26 @@ framework.</p>
 </tbody>
 </table>
 <p>Methods: <code>checksum</code>, <code>export</code>, <code>to_h</code>, <code>to_json</code>, <code>has_tool_calls?</code>, <code>stopped?</code>,
-and the class method <code>RobotResult.from_hash</code>.</p>
+<code>failed?</code>, and the class method <code>RobotResult.from_hash</code>.</p>
 <h2 id="constructor">Constructor<a class="headerlink" href="#constructor" title="Permanent link">&para;</a></h2>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotResult</span><span class="o">.</span><span class="n">new</span><span class="p">(</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="ss">robot_name</span><span class="p">:,</span><span class="w">            </span><span class="c1"># required</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="ss">output</span><span class="p">:,</span><span class="w">                </span><span class="c1"># required — Array&lt;Message, Hash&gt;</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="ss">tool_calls</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="ss">created_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">        </span><span class="c1"># defaults to Time.now</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">                </span><span class="c1"># defaults to SecureRandom.uuid</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span><span class="ss">prompt</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="ss">history</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">  </span><span class="ss">stop_reason</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">  </span><span class="ss">input_tokens</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">  </span><span class="ss">output_tokens</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
-</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="p">)</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="no">RobotLab</span><span class="o">::</span><span class="no">RobotResult</span><span class="o">.</span><span class="n">new</span><span class="p">(</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="ss">robot_name</span><span class="p">:,</span><span class="w">            </span><span class="c1"># required</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="ss">output</span><span class="p">:,</span><span class="w">                </span><span class="c1"># required — Array&lt;Message, Hash&gt;</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="ss">tool_calls</span><span class="p">:</span><span class="w"> </span><span class="o">[]</span><span class="p">,</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span><span class="ss">created_at</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">        </span><span class="c1"># defaults to Time.now</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span><span class="nb">id</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span><span class="w">                </span><span class="c1"># defaults to SecureRandom.uuid</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span><span class="ss">prompt</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">  </span><span class="ss">history</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span><span class="ss">raw</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span><span class="ss">stop_reason</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="p">,</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">  </span><span class="ss">input_tokens</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">  </span><span class="ss">output_tokens</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="w">  </span><span class="ss">error</span><span class="p">:</span><span class="w"> </span><span class="kp">nil</span><span class="w">              </span><span class="c1"># Exception, or a Hash with class and message</span>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="p">)</span>
 </span></code></pre></div>
 <p><code>output</code> entries must be <code>Message</code> instances or Hashes (<code>Message.from_hash</code>);
-anything else raises <code>ArgumentError</code>.</p>
+anything else raises <code>ArgumentError</code>. So does an <code>error</code> that is neither an
+Exception, a Hash nor <code>nil</code>.</p>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../robot/">Robot API</a> — <a href="../robot/#run"><code>run</code></a>, <a href="../robot/#delegate"><code>delegate</code></a>, <a href="../robot/#compress_history"><code>compress_history</code></a></li>

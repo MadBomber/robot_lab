@@ -3922,6 +3922,8 @@ is one where <code>continue?</code> is <code>false</code>.</p>
 <p><code>Robot#call</code> writes its result with <code>result.with_context(@name.to_sym, robot_result)</code>,
 so context keys are <strong>robot names</strong>, not task names. Name each robot after its
 task to keep the two aligned.</p>
+<p>A robot that raised is in the context too. Check
+<a href="../result/#failure"><code>failed?</code></a> before treating a result as an answer.</p>
 <h2 id="builder-dsl">Builder DSL<a class="headerlink" href="#builder-dsl" title="Permanent link">&para;</a></h2>
 <h3 id="task_1">task<a class="headerlink" href="#task_1" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="n">network</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">.</span><span class="n">create_network</span><span class="p">(</span><span class="nb">name</span><span class="p">:</span><span class="w"> </span><span class="s2">"pipeline"</span><span class="p">)</span><span class="w"> </span><span class="k">do</span>

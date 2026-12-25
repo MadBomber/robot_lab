@@ -3273,7 +3273,7 @@ usable only at the task/<code>run</code> level.</p>
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">    </span><span class="o">.</span><span class="n">continue</span><span class="p">(</span><span class="n">robot_result</span><span class="p">)</span>
 </span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="k">end</span>
 </span></code></pre></div>
-<p>The real method also wraps the body so that any exception — including non-<code>StandardError</code> ones — is turned into a <code>RobotResult</code> whose text is <code>"Error: &lt;class&gt;: &lt;message&gt;"</code>, so one failing robot does not crash the pipeline.</p>
+<p>The real method also wraps the body so that any exception — including non-<code>StandardError</code> ones — is turned into a <code>RobotResult</code> that is <code>failed?</code>, with the exception's class name and message in <code>error</code> and <code>"Error: &lt;class&gt;: &lt;message&gt;"</code> as its text, so one failing robot does not crash the pipeline.</p>
 <h3 id="extract_run_context">extract_run_context<a class="headerlink" href="#extract_run_context" title="Permanent link">&para;</a></h3>
 <p>The <code>extract_run_context</code> method pulls parameters from the SimpleFlow result:</p>
 <ul>
