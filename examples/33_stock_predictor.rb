@@ -14,6 +14,7 @@
 # Prerequisites:
 #   gem install redis
 #   Redis server running on localhost:6379
+#   PostgreSQL with pgvector and an HTM database (see the robot_lab-durable README)
 #   LM Studio running with the models from common.rb downloaded
 #
 # Usage:
@@ -234,20 +235,15 @@ robot = RobotLab.build(
                    4. If you observe a reliable pattern, call RecordKnowledge to preserve it.
                    5. When uncertain, do nothing rather than guess.
                PROMPT
-  local_tools:   [AdjustParameters]
+  local_tools:   [AdjustParameters, RobotLab::RecallKnowledge, RobotLab::RecordKnowledge]
 )
 
-# Durable learning is enabled AFTER construction. Robot#initialize takes a
-# fixed keyword list with no **rest, so `learn:`/`learn_domain:` constructor
-# params raise ArgumentError; the Durable::Learning mixin exposes
-# setup_durable_learning instead. It seeds @learnings from
-# ~/.robot_lab/durable/<domain>.yml and appends the RecallKnowledge and
-# RecordKnowledge tools to local_tools.
-robot.setup_durable_learning(domain: "xyzzy stock prediction")
+# The hook connects the robot to HTM's long-term memory for each run.
+# RecallKnowledge and RecordKnowledge read and write that memory, so what the
+# tuner records in one session can be recalled in the next.
+robot.on(RobotLab::Durable::Hook)
 
-puts "Durable domain : xyzzy stock prediction"
-puts "Tools          : #{robot.local_tools.map(&:name).join(', ')}"
-puts "Seeded learnings: #{robot.learnings.size}"
+puts "Tools      : #{robot.local_tools.map(&:name).join(', ')}"
 puts "-" * 60
 
 warmed_up    = false
@@ -312,10 +308,6 @@ redis.subscribe(CHANNEL) do |on|
     tuner_line     = tuner_response.reply.lines.first&.chomp || "(no response)"
     puts "\r  [tuner] #{tuner_line}#{" " * 20}"
     puts "  Params: #{PredictorConfig.summary}"
-
-    # Promote this session's learnings into the durable YAML store. Core
-    # Robot#run does not invoke the reflector, so the caller drives it.
-    robot.run_reflector
     puts
 
     # ── Start next window ──────────────────────────────────────────

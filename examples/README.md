@@ -449,11 +449,11 @@ A plain utility script that fetches unprocessed issues from Ruby newsletter RSS 
 
 `33_stock_generator.rb` publishes synthetic XYZZY prices to a Redis channel using geometric Brownian motion. `33_stock_predictor.rb` consumes them, predicts each window's high/low with an SMA + EMA ensemble, and after every window asks a tuner robot to adjust the predictor's parameters.
 
-The tuner uses `robot_lab-durable`. Note the API: `learn:` / `learn_domain:` are **not** constructor parameters (`Robot#initialize` takes a fixed keyword list with no `**rest`, so passing them raises `ArgumentError`). Call `robot.setup_durable_learning(domain:)` after `build`, which seeds `robot.learnings` from `~/.robot_lab/durable/<domain>.yml` and appends the `RecallKnowledge` / `RecordKnowledge` tools. Core `Robot#run` does not invoke the reflector, so the caller drives `robot.run_reflector` to promote learnings back to the store.
+The tuner uses `robot_lab-durable`: `robot.on(RobotLab::Durable::Hook)` connects the robot to HTM's long-term memory for each run, and the `RecallKnowledge` / `RecordKnowledge` tools in `local_tools:` let it search that memory and add to it. Pass `tools: :inherit` to `run`, or no tools are sent to the model.
 
 Run the two scripts in separate terminals.
 
-**Requires:** Ollama, Redis on localhost:6379, `robot_lab-durable`
+**Requires:** LM Studio, Redis on localhost:6379, `robot_lab-durable` with its HTM database (PostgreSQL with pgvector)
 
 ### 34 — AgentSkills.io Integration
 

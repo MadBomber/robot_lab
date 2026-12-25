@@ -518,7 +518,7 @@ reviewer = RobotLab.build(name: "reviewer", system_prompt: "You are a Ruby code 
 reviewer.on(DurableLearnHook, context: { domain: "ruby_review" })
 ```
 
-The extension promotes durable insights to a YAML-backed store that persists across process restarts; see the gem's own README for its registration entry point.
+The gem's own hook, `RobotLab::Durable::Hook`, saves learnings to [HTM](https://madbomber.github.io/htm)'s long-term memory (PostgreSQL with pgvector), which persists across process restarts. Register it with `robot.on(RobotLab::Durable::Hook)`; see the gem's README for setup.
 
 ### Memory Persistence
 

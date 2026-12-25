@@ -164,6 +164,12 @@ instead.
   ruby_llm 2.2 has no tool timeouts (#134).
 - `Delegate` and auto-compaction no longer treat a cancellation as a failure to report or
   skip. A cancelled worker stops the lead's run and is not added to `records` (#134).
+- Examples: `33_stock_predictor.rb` uses `RobotLab::Durable::Hook` with the
+  `RecallKnowledge` and `RecordKnowledge` tools instead of
+  `setup_durable_learning` and `run_reflector`, which `robot_lab-durable` no
+  longer has; `35_hooks.rb` reads token counts from `message.tokens`; and
+  `14_rusty_circuit` creates its `output/` directory, so it runs from a fresh
+  clone.
 
 ## [0.6.4] - 2026-12-16
 

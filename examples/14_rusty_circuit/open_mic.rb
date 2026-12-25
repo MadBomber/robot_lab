@@ -47,6 +47,7 @@
 
 ENV["ROBOT_LAB_TEMPLATE_PATH"] ||= File.join(__dir__, "prompts")
 
+require "fileutils"
 require_relative "../common"
 require_relative "display"
 
@@ -58,6 +59,9 @@ require_relative "scout"
 
 # ── The Show ─────────────────────────────────────────────────
 
+OUTPUT_DIR = File.join(__dir__, "output")
+FileUtils.mkdir_p(OUTPUT_DIR)
+
 log_path = nil
 if (idx = ARGV.index("--log"))
   log_path = ARGV[idx + 1]
@@ -66,7 +70,7 @@ end
 
 bus     = TypedBus::MessageBus.new
 display = Display.new(
-  scout_path: File.join(__dir__, "output", "scout_notes.md"),
+  scout_path: File.join(OUTPUT_DIR, "scout_notes.md"),
   log_path: log_path
 )
 
