@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `ruby_llm` below 2.3. On macOS the `claude_code` provider built into 2.3.0 cannot
+  find Claude Code's login (crmne/ruby_llm#2115). Use `ruby_llm-providers-claude_code` with
+  ruby_llm 2.2 until a release has the fix.
+
 ## [0.7.0] - 2026-12-23
 
 Adds `Robot#shrink_history` with truncate and summarize strategies and new auto-compaction
