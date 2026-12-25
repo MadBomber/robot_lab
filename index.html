@@ -2658,8 +2658,16 @@ and <strong>Runtime Skill Matching</strong> (<code>AgentSkill</code> catalogs) b
 <td>Agent2Agent (A2A) protocol adapter over HTTP + SSE</td>
 </tr>
 <tr>
+<td>robot_lab-acp (not yet released)</td>
+<td>Run robots and networks in code editors such as Zed over the Agent Client Protocol (ACP)</td>
+</tr>
+<tr>
 <td><a href="https://github.com/MadBomber/robot_lab-audit">robot_lab-audit</a></td>
 <td>SQLite-backed execution audit log, wired through the Hook system</td>
+</tr>
+<tr>
+<td><a href="https://github.com/MadBomber/robot_lab-cyborg">robot_lab-cyborg</a></td>
+<td>A person as a peer worker in a network, taking and issuing tasks alongside robots</td>
 </tr>
 <tr>
 <td><a href="https://github.com/MadBomber/robot_lab-discovery">robot_lab-discovery</a></td>
@@ -2682,6 +2690,10 @@ and <strong>Runtime Skill Matching</strong> (<code>AgentSkill</code> catalogs) b
 <td>Rails Engine, generators, <code>RobotLab::Job</code> base class, Turbo Stream broadcasting</td>
 </tr>
 <tr>
+<td><a href="https://github.com/MadBomber/robot_lab-sandbox">robot_lab-sandbox</a></td>
+<td>OS-level confinement for skill scripts (macOS Seatbelt); off unless enabled</td>
+</tr>
+<tr>
 <td><a href="https://github.com/MadBomber/robot_lab-to">robot_lab-to</a></td>
 <td>Autonomous overnight agent loop — iterate a robot toward an objective, committing each step</td>
 </tr>
@@ -2695,7 +2707,7 @@ and <strong>Runtime Skill Matching</strong> (<code>AgentSkill</code> catalogs) b
 <p>[!NOTE]
 The Rails Engine, generators, <code>RobotLab::Job</code>, and Turbo broadcasting are
 <strong>only</strong> in <code>robot_lab-rails</code>. The core gem ships no Railtie and no generators.
-The former <code>robot_lab-acp</code> gem is retired and superseded by <code>robot_lab-a2a</code>.</p>
+The new <code>robot_lab-acp</code>, not yet released, serves the Agent <em>Client</em> Protocol, for code editors. The former project of that name served the Agent <em>Communication</em> Protocol and was superseded by <code>robot_lab-a2a</code>.</p>
 </blockquote>
 <h2 id="quick-example">Quick Example<a class="headerlink" href="#quick-example" title="Permanent link">&para;</a></h2>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">require</span><span class="w"> </span><span class="s2">"robot_lab"</span>
