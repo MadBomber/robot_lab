@@ -182,12 +182,16 @@ puts <<~PERSIST
   To carry knowledge across processes, use the robot_lab-durable gem:
 
     require "robot_lab/durable"
-    robot.setup_durable_learning(domain: "ruby code review")
-    # ... run the robot ...
-    robot.run_reflector   # promotes learnings to ~/.robot_lab/durable/<domain>.yml
+    robot = RobotLab.build(
+      name:        "code_reviewer",
+      local_tools: [RobotLab::RecallKnowledge, RobotLab::RecordKnowledge]
+    )
+    robot.on(RobotLab::Durable::Hook)
+    robot.run(message, tools: :inherit)
 
-  On the next boot setup_durable_learning seeds robot.learnings from that
-  YAML store. See examples/33_stock_predictor.rb for a working loop.
+  The hook saves what the robot learns to HTM's long-term memory
+  (PostgreSQL), and the two tools let the robot search and add to it in
+  later sessions. See examples/33_stock_predictor.rb for a working loop.
 PERSIST
 
 hr

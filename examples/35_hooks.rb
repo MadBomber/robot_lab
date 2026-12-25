@@ -75,7 +75,7 @@ class GenerationTracerHook < RobotLab::Hook
 
   def self.after_llm_generation(ctx)
     msg = ctx.generation_response
-    puts "  [tracer]    llm_generation done   model=#{msg&.model_id}  tokens=#{msg&.output_tokens}"
+    puts "  [tracer]    llm_generation done   model=#{msg&.model_id}  tokens=#{msg&.tokens&.output}"
   end
 end
 
