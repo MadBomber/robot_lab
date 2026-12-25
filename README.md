@@ -462,6 +462,15 @@ result = network.run(message: "I was charged twice for my subscription")
 puts result.value.last_text_content
 ```
 
+A robot that raises does not crash the network. Its result says so, and the steps after it still run:
+
+```ruby
+billing = result.context[:billing]
+if billing&.failed?
+  puts "Billing failed: #{billing.error[:class]}: #{billing.error[:message]}"
+end
+```
+
 ## Memory
 
 Two independent mechanisms carry state across runs, and it is worth keeping them straight:

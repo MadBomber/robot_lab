@@ -631,6 +631,8 @@ result.stop_reason        # => always nil (see note)
 result.input_tokens       # => Integer
 result.output_tokens      # => Integer
 result.duration           # => Float (elapsed seconds, set in pipeline execution)
+result.failed?            # => false (true when the robot raised in a pipeline)
+result.error              # => nil, or { class: "...", message: "..." } when failed?
 result.raw                # => raw LLM response object
 ```
 

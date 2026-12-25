@@ -283,6 +283,8 @@ result.stop_reason        # => nil (always -- see note below)
 result.has_tool_calls?    # => false
 result.checksum           # => "a1b2c3d4..." (for dedup)
 result.duration           # => Float or nil (elapsed seconds, set in pipeline execution)
+result.failed?            # => false (true when the robot raised in a pipeline)
+result.error              # => nil, or { class: "...", message: "..." } when failed?
 result.raw                # => raw LLM response object
 ```
 

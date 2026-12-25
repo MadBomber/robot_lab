@@ -52,6 +52,13 @@ meaning, and compaction settings on a network `config:` now take effect (see Cha
   `:context_window`, or `:custom` for a Proc).
 - `examples/37_history_shrinking.rb`: the strategies and triggers on a synthetic
   transcript, with no LLM calls.
+- `RobotResult#error` and `RobotResult#failed?` tell a robot that raised inside a network
+  from one that answered. `error` is `nil` on success, otherwise a frozen
+  `{ class:, message: }` Hash of Strings; `RobotResult.new` takes `error:` as an exception
+  or such a Hash. `export`, `to_h`, `to_json` and `from_hash` carry it, and hashes saved
+  without it still load. The `"Error: <class>: <message>"` text is unchanged. The checksum
+  of a failed result now includes the error; checksums of successful results do not
+  change (#127).
 
 The `auto_shrink_at_messages`, `auto_shrink_at_tokens`, `auto_shrink_strategy`,
 `auto_shrink_options` and `on_shrink` names proposed in #21 were not adopted. Use

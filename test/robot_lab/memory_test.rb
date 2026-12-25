@@ -272,6 +272,16 @@ class RobotLab::MemoryTest < Minitest::Test
     assert_equal 456, memory[:user_id]
   end
 
+  def test_json_round_trip_keeps_a_failed_result
+    memory = RobotLab::Memory.new
+    memory.append_result(RobotLab::RobotResult.new(robot_name: "bad", output: [], error: IOError.new("disk full")))
+
+    restored = RobotLab::Memory.from_hash(JSON.parse(memory.to_json)).results.first
+
+    assert_predicate restored, :failed?
+    assert_equal({ class: "IOError", message: "disk full" }, restored.error)
+  end
+
   # Initialization
   def test_initialize_with_data
     memory = RobotLab::Memory.new(data: { category: "billing" })

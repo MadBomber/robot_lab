@@ -111,8 +111,12 @@ end
 # Show specialist result (the final value)
 if result.value.is_a?(RobotLab::RobotResult)
   puts "\n2. Robot: #{result.value.robot_name}"
-  content = result.value.reply
-  puts "   Response: #{content[0..200]}..." if content
+  if result.value.failed?
+    puts "   Failed: #{result.value.error[:class]}: #{result.value.error[:message]}"
+  else
+    content = result.value.reply
+    puts "   Response: #{content[0..200]}..." if content
+  end
 end
 
 hr

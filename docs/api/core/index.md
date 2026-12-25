@@ -23,6 +23,8 @@ classDiagram
         +output: Array~TextMessage~
         +input_tokens: Integer
         +output_tokens: Integer
+        +error: Hash
+        +failed?() Boolean
         +export() Hash
     }
 

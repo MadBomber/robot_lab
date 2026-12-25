@@ -187,7 +187,31 @@ class RobotLab::NetworkPipelineTest < Minitest::Test
     # Result should contain the error result, not raise
     error_result = result.context[:bad_robot]
     assert_instance_of RobotLab::RobotResult, error_result
-    assert_match(/RuntimeError/, error_result.reply)
+    assert_equal "Error: RuntimeError: simulated failure", error_result.reply
+    assert_predicate error_result, :failed?
+    assert_equal({ class: "RuntimeError", message: "simulated failure" }, error_result.error)
+  end
+
+  def test_fan_in_tells_failed_robots_from_ones_that_answered
+    bad   = build_robot(name: "bad", system_prompt: "I will fail")
+    good  = build_robot(name: "good", system_prompt: "I quote errors")
+    judge = build_robot(name: "judge", system_prompt: "I decide")
+    stub_robot_ask(bad) { |_msg| raise IOError, "provider down" }
+    stub_robot_ask(good) { |_msg| "Error: IOError: means a stream failed" }
+    stub_robot_ask(judge) { |_msg| "judged" }
+
+    network = RobotLab::Network.new(name: "fan_in") do
+      task :bad, bad, depends_on: :none
+      task :good, good, depends_on: :none
+      task :judge, judge, depends_on: %i[bad good]
+    end
+
+    result = network.run(message: "test")
+
+    assert_predicate result.context[:bad], :failed?
+    refute_predicate result.context[:good], :failed?
+    refute_predicate result.value, :failed?
+    assert_equal "judged", result.value.reply
   end
 
   def test_token_budget_raises_inference_error_when_exceeded

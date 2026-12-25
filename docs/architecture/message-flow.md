@@ -265,6 +265,8 @@ result.checksum           #=> "sha256-hex"
 result.input_tokens       #=> 42
 result.output_tokens      #=> 128
 result.duration           #=> Float, nil
+result.failed?            #=> false
+result.error              #=> nil, or { class: "...", message: "..." } when failed?
 ```
 
 `stop_reason` is always `nil` on a `Robot#run` result: `build_result` reads it as `response.respond_to?(:stop_reason) ? response.stop_reason : nil`, and `RubyLLM::Message` does not define the method. It is consequently dropped from `export`, and `result.stopped?` reduces to `!result.has_tool_calls?`.
