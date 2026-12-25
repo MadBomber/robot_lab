@@ -4027,6 +4027,7 @@ result is simply <code>continue? == false</code>.</p>
 </span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a><span class="k">end</span>
 </span></code></pre></div>
 <p>Use <code>failed?</code> rather than matching the text. The text of a failed result is still <code>"Error: &lt;class&gt;: &lt;message&gt;"</code>, but a robot can also answer with text that starts that way. In a fan-in step, leave out or label the failed results so that an outage is not read as an answer. See <a href="../../api/core/result/#failure">RobotResult: Failure</a>.</p>
+<p>A robot that is <a href="../using-tools/#cancelled-and-timed-out-calls">cancelled</a> during the pipeline is a failed result as well, with <code>error[:class]</code> <code>"RubyLLM::CancelledError"</code>. The network goes on with the next task.</p>
 <p>Each robot's <code>RobotResult</code> includes a <code>duration</code> field (elapsed seconds) that is set automatically during pipeline execution, even for errored results.</p>
 <h3 id="conditional-continuation">Conditional Continuation<a class="headerlink" href="#conditional-continuation" title="Permanent link">&para;</a></h3>
 <p>A robot can halt execution early:</p>

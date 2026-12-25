@@ -3552,7 +3552,8 @@ the contract.</p>
 <p>Execute a full hook family around a block. In order: every <code>before_&lt;family&gt;</code>,
 then the <code>around_&lt;family&gt;</code> chain wrapping the block, then
 <a href="#set_result"><code>set_result</code></a>, then every <code>after_&lt;family&gt;</code>. A tool call that
-<a href="../../guides/hooks/#tool-calls-that-pause">paused</a> skips <code>after_tool_call</code>.</p>
+<a href="../../guides/hooks/#tool-calls-that-pause">paused</a> or was
+<a href="../../guides/hooks/#tool-calls-that-are-cancelled">cancelled</a> skips <code>after_tool_call</code>.</p>
 <table>
 <thead>
 <tr>
@@ -3837,6 +3838,11 @@ name comes from the hook method names, not from <code>event</code>.</p>
 <td><code>paused?</code></td>
 <td>w (<code>paused=</code>)</td>
 <td><code>true</code> after the block when the call stopped to wait for an answer or an MCP task. Set by <code>Tool#call</code> and the tool-call bridge</td>
+</tr>
+<tr>
+<td><code>cancelled?</code></td>
+<td>w (<code>cancelled=</code>)</td>
+<td><code>true</code> after the block when <code>RubyLLM::CancelledError</code> or a subclass stopped the call. Set by <code>Tool#call</code> and the tool-call bridge</td>
 </tr>
 </tbody>
 </table>

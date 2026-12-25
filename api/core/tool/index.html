@@ -3662,7 +3662,8 @@ hold:</p>
 </ol>
 <p>Otherwise <code>execute</code> runs inline on the calling thread. Ractor-safe tools must be
 stateless: they are instantiated fresh inside the worker for each call. They
-cannot use <a href="#ask"><code>ask</code></a> there: the worker has no chat to pause.</p>
+cannot use <a href="#ask"><code>ask</code></a> there: the worker has no chat to pause. A
+<code>RubyLLM::CancelledError</code> raised in the worker arrives as an ordinary <code>ToolError</code>.</p>
 <h3 id="toolcreate">Tool.create<a class="headerlink" href="#toolcreate" title="Permanent link">&para;</a></h3>
 <p>Factory for dynamic, inline tools.</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="no">Tool</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
@@ -3864,6 +3865,10 @@ constructed with <code>retryable: true</code> — see <a href="../../errors/#ret
 its subclass <code>RubyLLM::MCP::InputRequiredError</code>) always propagates, whatever
 <code>raise_on_error</code> says, and is not logged. The chat pauses the call and the robot
 hands the question to <code>on_input_request:</code>.</p>
+<p>Nor is a cancellation: <code>RubyLLM::CancelledError</code> and its subclasses always propagate
+in the same way, so the chat can stop the run or, with ruby_llm 2.3 or later, report
+a tool timeout. See
+<a href="../../../guides/using-tools/#cancelled-and-timed-out-calls">Cancelled and Timed-Out Calls</a>.</p>
 <p>To propagate exceptions instead of catching them (for critical tools), set <code>raise_on_error</code> on the class:</p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">CriticalTool</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="no">RobotLab</span><span class="o">::</span><span class="no">Tool</span>
 </span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nb">self</span><span class="o">.</span><span class="n">raise_on_error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kp">true</span>

@@ -2873,7 +2873,8 @@ what a <code>RobotResult</code> reports.)</p>
 <p>When a robot raises inside a network, <code>Robot#call</code> returns a result instead of
 letting the exception stop the pipeline. That result is <code>failed?</code>, <code>error</code> holds
 the exception's class name and message as a frozen Hash of Strings, and the text
-is <code>"Error: &lt;class&gt;: &lt;message&gt;"</code>.</p>
+is <code>"Error: &lt;class&gt;: &lt;message&gt;"</code>.
+A robot that was cancelled fails this way too, with the class <code>"RubyLLM::CancelledError"</code>.</p>
 <p>Test <code>failed?</code>, not the text: a robot may legitimately answer with something
 that starts with <code>"Error:"</code>. A fan-in step can use it to leave out the robots
 that failed:</p>

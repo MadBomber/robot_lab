@@ -1378,6 +1378,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tool-calls-that-are-cancelled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool calls that are cancelled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#on_compaction-replacing-the-core-strategy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3243,6 +3254,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tool-calls-that-are-cancelled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool calls that are cancelled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#on_compaction-replacing-the-core-strategy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4206,6 +4228,23 @@ when it resumes, so its hooks fire like this:</p>
 check <code>ctx.paused?</code> after the block. It cannot answer or cancel the question by
 setting <code>ctx.tool_result</code> afterwards; to keep a tool from asking, do not call the
 block.</p>
+<h3 id="tool-calls-that-are-cancelled">Tool calls that are cancelled<a class="headerlink" href="#tool-calls-that-are-cancelled" title="Permanent link">&para;</a></h3>
+<p>When <code>RubyLLM::CancelledError</code> is raised inside a tool, the call has neither
+finished nor failed:</p>
+<ul>
+<li><code>around_tool_call</code> continues after the block with <code>ctx.cancelled?</code> set to <code>true</code>,
+  and <code>ctx.tool_result</code> and <code>ctx.tool_error</code> are <code>nil</code>.</li>
+<li><code>after_tool_call</code> does not fire.</li>
+<li>The error is raised again once the hooks are done, so a hook can neither swallow
+  it nor replace it by setting <code>ctx.tool_result</code>.</li>
+<li>The run then ends with that error, and <code>on_error</code> fires with it. Check
+  <code>ctx.error.is_a?(RubyLLM::CancelledError)</code> to tell a cancelled run from a failed one.</li>
+</ul>
+<p>With ruby_llm 2.3 or later, a <code>RobotLab::Tool</code> that runs past its
+<a href="../using-tools/#cancelled-and-timed-out-calls">timeout</a> looks the same to these
+hooks, but the run goes on and <code>on_error</code> does not fire. For MCP tools and plain
+<code>RubyLLM::Tool</code>s the hooks run outside the timeout, so there <code>after_tool_call</code> fires with
+ruby_llm's <code>{ error: }</code> Hash as the result.</p>
 <h3 id="on_compaction-replacing-the-core-strategy"><code>on_compaction</code> — Replacing the Core Strategy<a class="headerlink" href="#on_compaction-replacing-the-core-strategy" title="Permanent link">&para;</a></h3>
 <p><code>on_compaction</code> is a point hook inside the <code>around_compaction</code> block. Unlike the other hooks in this family, it is not a lifecycle observer — it is an escape hatch that lets an extension supply its own message array in place of the configured strategy (<code>compact_strategy</code>: <code>:compress</code>, <code>:truncate</code> or <code>:summarize</code>).</p>
 <p>To replace the core algorithm, assign <code>ctx.compacted_messages</code> in an <code>on_compaction</code> handler. Once assigned, <code>ctx.handled?</code> returns <code>true</code> and the core skips its own strategy, using the handler's message array instead:</p>
@@ -4386,6 +4425,11 @@ themselves before assigning.</p>
 <td><code>paused?</code></td>
 <td>Boolean</td>
 <td>Whether the call stopped to wait for an answer or an MCP task; see <a href="#tool-calls-that-pause">Tool calls that pause</a></td>
+</tr>
+<tr>
+<td><code>cancelled?</code></td>
+<td>Boolean</td>
+<td>Whether the call was cancelled or ran past its timeout; see <a href="#tool-calls-that-are-cancelled">Tool calls that are cancelled</a></td>
 </tr>
 <tr>
 <td><code>metadata</code></td>

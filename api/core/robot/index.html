@@ -5114,6 +5114,7 @@ the servers; <code>tools: :inherit</code> or an allowlist is additionally requir
 their tools to be sent.</p>
 </div>
 <p>Each call's resolved tool set <em>replaces</em> the chat's tools rather than accumulating, so a subsequent <code>:none</code> call correctly clears whatever a prior call attached, and the fully-resolved set is clamped to <code>max_tools</code> (<code>DEFAULT_MAX_TOOLS = 128</code> by default) right before being handed to the provider — see <a href="../../../guides/using-tools/#tool-capping-and-per-turn-filtering">Tool Capping</a>.</p>
+<p><strong>Cancelling:</strong> <code>robot.cancel</code> (delegated to the chat) stops the run in progress. <code>run</code> then raises <code>RubyLLM::CancelledError</code>, and the robot can be used again. See <a href="../../../guides/using-tools/#cancelled-and-timed-out-calls">Cancelled and Timed-Out Calls</a>.</p>
 <p><strong>Returns:</strong> <code>RobotResult</code></p>
 <p><strong>Examples:</strong></p>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Simple message — sends no tools, contacts no MCP servers</span>
@@ -5278,6 +5279,7 @@ and raise <code>NoMethodError</code>. Set those fields with a constructor kwarg
 </span></code></pre></div>
 <p>SimpleFlow step interface. Extracts the message from <code>result.context[:run_params]</code>, calls <code>run</code>, and wraps the output in a continued <code>SimpleFlow::Result</code>. Automatically records <code>RobotResult#duration</code> (elapsed seconds).</p>
 <p>If the robot raises any exception during execution, the error is caught and wrapped in a <code>RobotResult</code> with the error message as content. That result is <a href="../result/#failure"><code>failed?</code></a>, and its <code>error</code> holds the exception's class name and message. This ensures one failing robot does not crash the entire network pipeline.</p>
+<p>A cancelled robot (<code>robot.cancel</code>) is treated the same: its result is <code>failed?</code> with <code>error[:class]</code> <code>"RubyLLM::CancelledError"</code>, and the network goes on with the next task. Cancelling one robot does not cancel the network.</p>
 <p>Override this method in subclasses for custom routing logic (e.g., classifiers).</p>
 <h3 id="reset_memory">reset_memory<a class="headerlink" href="#reset_memory" title="Permanent link">&para;</a></h3>
 <div class="language-ruby highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">robot</span><span class="o">.</span><span class="n">reset_memory</span>
@@ -6315,7 +6317,8 @@ first that fires is reported as <code>trigger</code> on the
 <a href="../../hooks/#compactionhookcontext-event-compaction"><code>CompactionHookContext</code></a>
 and compaction runs once. <code>:truncate</code> without <code>max_messages</code>/<code>max_tokens</code> in
 <code>compact_options</code> targets half of the limit that fired. A built-in strategy
-that fails is logged at <code>:warn</code> and skipped; a Proc's exception propagates.</p>
+that fails is logged at <code>:warn</code> and skipped; a Proc's exception propagates, and
+so does a <code>RubyLLM::CancelledError</code> from a summarizer.</p>
 <p>Unlike other fields, these six are also read from the <strong>network/task config
 at run time</strong> (the robot's own values win) and from <strong>template front matter</strong>
 (constructor values win).</p>

@@ -3058,6 +3058,28 @@ another attempt is worth trying:</p>
 </span></code></pre></div>
 <p>Unlike the generic <code>StandardError</code> path, the <code>ToolError</code> path writes <strong>nothing</strong>
 to the logger. See <a href="../core/tool/#call">Tool#call</a>.</p>
+<p>Two ruby_llm errors are never turned into text or logged, whatever <code>raise_on_error</code>
+says, because they are signals to the chat and not failures:</p>
+<table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RubyLLM::InputRequiredError</code></td>
+<td>The tool <a href="../../guides/using-tools/#asking-the-user-from-a-tool">asks a question</a>; the call pauses</td>
+</tr>
+<tr>
+<td><code>RubyLLM::CancelledError</code> (and subclasses)</td>
+<td>The call was <a href="../../guides/using-tools/#cancelled-and-timed-out-calls">cancelled</a>; <code>robot.run</code> raises it. With ruby_llm 2.3 or later a tool timeout uses a subclass, which the chat turns into its timeout message</td>
+</tr>
+</tbody>
+</table>
+<p>Neither inherits from <code>RobotLab::Error</code>, so rescue <code>RubyLLM::CancelledError</code> by name
+around a <code>run</code> that can be cancelled.</p>
 <hr />
 <h2 id="robotlabbudgetexceeded">RobotLab::BudgetExceeded<a class="headerlink" href="#robotlabbudgetexceeded" title="Permanent link">&para;</a></h2>
 <p>Raised when a Robot's configured <code>token_budget</code> or <code>cost_budget</code> is already exhausted <strong>before</strong> an LLM call is attempted (see <a href="../../guides/observability/#budgets-token-cost">Budgets</a> and <code>RobotLab::Budget::Ledger</code>). This is distinct from the pre-existing <code>InferenceError</code> "Token budget exceeded" message, which covers a call that <em>completed</em> but pushed cumulative usage over budget — <code>BudgetExceeded</code> means the call was refused outright, before any tokens were spent.</p>
